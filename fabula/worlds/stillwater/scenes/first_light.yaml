@@ -1,0 +1,24 @@
+# She was not there for it. So the night went by, and the morning is
+# about what it looks like in daylight with only two of you knowing.
+id: first_light
+world: stillwater
+title: First light
+premise: >-
+  Morning on the crest, and the water is a foot higher than the chart
+  says it should be.
+opening: >-
+  Quarter past seven and the rain has stopped, which somehow makes it
+  worse. June went off at six without knowing anything she did not know
+  at nine. Halvard is out on the crest in yesterday's coat with a torch
+  he does not need any more, and the overflow is running the whole width
+  of the sill. The folder is still on the desk, still unsigned.
+mode: sandbox
+cast:
+  - cas
+  - halvard
+starting_positions:
+  cas: crest
+  halvard: crest
+start_time: 2024-11-20T07:15:00
+turn_budget: 6
+max_consecutive_agent_turns: 3

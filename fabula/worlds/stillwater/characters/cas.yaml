@@ -1,0 +1,14 @@
+id: cas
+name: "Cas Rennick"
+persona: >
+  Cas came up from the authority this afternoon to countersign the annual
+  inspection and expected to be home by eight. The road down is closed
+  and the kettle has been on twice.
+traits:
+  talkativeness: 0.5
+  reactivity: {}
+  salience_bias: {}
+  reticence: 0.5
+goals: []
+location_id: control_room
+is_user: true

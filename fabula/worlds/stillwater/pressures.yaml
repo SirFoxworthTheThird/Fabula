@@ -1,0 +1,59 @@
+# A danger's clock is the weather. Every one of these is the night
+# getting worse on its own — nobody deciding anything, which is what
+# separates a pressure from a person.
+
+- id: the_rain_on_the_roof
+  intent: >
+    The rain comes on harder against the control room window, the way it
+    does when a front arrives rather than when a shower passes.
+  weight: 0.4
+  trigger:
+    turns_elapsed: "> 3"
+  effect:
+    kind: narration
+    location: control_room
+    audibility: building
+  cooldown_turns: 9
+  max_fires: 3
+
+- id: the_logger_ticks_up
+  intent: >
+    The logger on the desk writes another line and the level figure on
+    it is not the same as the last one.
+  weight: 0.5
+  trigger:
+    fact_unspoken: the_weeping_joint
+    for_turns: "> 6"
+  effect:
+    kind: narration
+    location: control_room
+  cooldown_turns: 10
+  max_fires: 3
+
+- id: the_phone_from_the_village
+  intent: >
+    The phone goes in the control room: somebody down in the village
+    asking whether the overflow is meant to sound like that.
+  weight: 0.45
+  trigger:
+    turns_elapsed: "> 10"
+  effect:
+    kind: narration
+    location: control_room
+    audibility: building
+  cooldown_turns: 14
+  max_fires: 2
+
+- id: the_light_in_the_stair
+  intent: >
+    The landing light in the stair head clicks off on its timer, and
+    whatever was propping the steel door shifts against it.
+  weight: 0.4
+  trigger:
+    turns_elapsed: "> 8"
+  effect:
+    kind: narration
+    location: gallery_stair
+    audibility: adjacent
+  cooldown_turns: 12
+  max_fires: 2

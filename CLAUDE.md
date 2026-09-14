@@ -36,10 +36,40 @@ shallow version of a system that does not exist yet would be worth more.
 
 ## What "all kinds of stories" costs
 
-The shipped worlds are quiet literary drama, because that is what the first one was and
-the rest followed it. That is a sample of one genre pretending to be a sample of the
-form. A heist, a romance, a horror scene and a comedy make different demands — of
-pacing, of who speaks when, of what a "secret" even is — and none of them has been tried.
+The shipped worlds were quiet literary drama, because that is what the first one was and
+the rest followed it — a sample of one genre pretending to be a sample of the form. Two
+more now sit beside them, hand-written in the two shapes the shelf had never had:
+
+* **`nightfreight`** — a job. A bonded warehouse at three in the morning, and three of the
+  four people in it have already agreed what goes out on the four o'clock. The room is
+  keeping something from *you*, which is the asymmetry the other way up.
+* **`stillwater`** — a danger. A reservoir above a village on a wet night, and the
+  resident engineer has not filed the report on what the gallery is doing. What is wrong
+  is a *place*, and you have to walk down eighty steps to it.
+
+What writing them taught, which is not what I expected:
+
+**A genre is mostly a distribution of who knows, plus a clock.** The engine needed no new
+mechanism for either of these. A heist is three people protecting one fact instead of one;
+a thriller is pressures that are weather rather than family. Everything else — the rooms,
+the intentions, the branch on who was standing there — is the same machinery the dinner
+uses.
+
+**The map stops being scenery when the story is somewhere.** `stillwater` has five rooms
+and the thing that is wrong is in the furthest one, so people go down to it and come back
+up, and the off-screen machinery finally has somewhere to be. Measured on it: four
+pressures fired ten times, both intentions resolved where the player was not, four
+departures, two time skips — in sixteen lines. `ashgrove` in sixteen lines is two people
+in a kitchen.
+
+**Traits are load-bearing and the thresholds are not obvious.** The foreman was written at
+`reticence: 0.55` and could not deflect at all, because `WITHHOLD_RETICENCE` is 0.6 — so
+the one conspirator who is actually in the room with you was the one who could not
+stonewall. A character who cannot use the mechanism their scene is about is an authoring
+bug with no symptom. Check the numbers against the code, not against the prose.
+
+What is still untried: a comedy, which is tone rather than structure, and a romance, which
+the `a wanting` shape covers for generated worlds and no hand-written world has.
 
 ## What "local" means, and what it costs
 

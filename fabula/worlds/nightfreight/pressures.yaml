@@ -1,0 +1,66 @@
+# What a job has that a dinner does not: a clock. Every one of these is
+# the night getting later rather than anybody deciding anything, which is
+# the rule — a pressure happens *to* the room, and the people in it are
+# the only ones who choose.
+
+- id: the_trailer_revs
+  intent: >
+    The trailer in the yard takes a long pull on its engine and settles
+    again, the way a vehicle does when somebody has got bored of waiting
+    in it.
+  weight: 0.4
+  trigger:
+    turns_elapsed: "> 3"
+  effect:
+    kind: narration
+    location: yard
+    audibility: building
+  cooldown_turns: 8
+  max_fires: 3
+
+- id: bram_comes_to_the_hut
+  intent: >
+    Bram comes up to the gate office with two mugs he did not need to
+    bring, and stands in the doorway rather than sitting down.
+  weight: 0.6
+  trigger:
+    turns_elapsed: "> 5"
+    character_not_at:
+      bram: gate_office
+  effect:
+    kind: arrival
+    actor: bram
+    location: gate_office
+    audibility: adjacent
+  cooldown_turns: 14
+  max_fires: 2
+
+- id: the_dock_light_goes
+  intent: >
+    One of the strip lights over the dock stutters out, and the end of
+    the row goes dark enough that the numbers on the pallets stop being
+    readable from here.
+  weight: 0.45
+  trigger:
+    fact_unspoken: the_seal_swap
+    for_turns: "> 7"
+  effect:
+    kind: narration
+    location: loading_floor
+    audibility: adjacent
+  cooldown_turns: 12
+  max_fires: 2
+
+- id: the_gate_phone
+  intent: >
+    The phone in the gate office rings twice and stops before anyone can
+    reach it, which is either the depot at Feltham or nothing at all.
+  weight: 0.35
+  trigger:
+    turns_elapsed: "> 11"
+  effect:
+    kind: narration
+    location: gate_office
+    audibility: building
+  cooldown_turns: 15
+  max_fires: 2

@@ -1,0 +1,41 @@
+id: june
+name: "June Alaba"
+persona: >
+  June has the night shift on the gauges and has had it for a year. She
+  is quick, direct, and bored enough to notice things: the logger has
+  been reading half a millimetre high all week, the overflow is louder
+  than the rainfall accounts for, and the resident engineer keeps going
+  downstairs. She does not know what any of it means and she has stopped
+  pretending she is not curious.
+traits:
+  talkativeness: 0.75
+  reactivity:
+    secret_mentioned: 0.7
+    insulted: 0.5
+  salience_bias:
+    utterance: 1.0
+    action: 1.0
+  reticence: 0.25
+goals:
+  - id: find_out_what_he_is_doing
+    description: Work out why the resident engineer keeps going down to the gallery at night
+    priority: 0.7
+relationships:
+  halvard:
+    affinity: 0.6
+    trust: 0.5
+    note: Taught her the gauges. Has answered the last three questions with the weather.
+  cas:
+    affinity: 0.45
+    trust: 0.5
+    note: The visitor. Someone from outside, on the one night it might matter.
+intentions:
+  - id: read_the_overflow
+    description: >
+      goes out to the rail with a torch and reads the overflow depth off
+      the staff gauge
+    location_id: crest
+    ready_after_minutes: 30
+    private: false
+location_id: control_room
+is_user: false

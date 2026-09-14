@@ -1,0 +1,14 @@
+id: ada
+name: "Ada Kerrow"
+persona: >
+  Ada is on relief tonight, covering a shift that is not hers in a
+  building she has worked in twice. She signed for the keys at eleven and
+  has been reading the night book ever since.
+traits:
+  talkativeness: 0.5
+  reactivity: {}
+  salience_bias: {}
+  reticence: 0.5
+goals: []
+location_id: gate_office
+is_user: true

@@ -1,0 +1,26 @@
+# She was not there. So it went out, and the morning is about whether
+# anybody says anything about it now — with the one person who could
+# still have stopped it not knowing what she signed.
+id: what_went_out
+world: nightfreight
+title: What went out
+premise: >-
+  The trailer has gone, and the paperwork says the night was ordinary.
+opening: >-
+  Ten past five and the yard is empty. The trailer went through the gate
+  at four-forty with the sheets made up and the numbers in order, and
+  Lise signed the last of them at the bench without looking up. The night
+  book has your name on it now. Bram is making tea in the hut as though
+  the shift had been nothing, which, on paper, it was.
+mode: sandbox
+cast:
+  - ada
+  - bram
+  - lise
+start_time: 2024-11-03T05:10:00
+starting_positions:
+  ada: gate_office
+  bram: gate_office
+  lise: loading_floor
+turn_budget: 6
+max_consecutive_agent_turns: 3

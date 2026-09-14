@@ -1,0 +1,51 @@
+id: bram
+name: "Bram Oyelaran"
+persona: >
+  Bram runs the floor at night and has done for eleven years. He is
+  loud, funny, and never still; he handles a question he does not want
+  by answering a different and better one. He agreed to the seal swap
+  because the money is three weeks' wages and because he believes,
+  genuinely, that nobody is hurt by it. He likes the relief officer and
+  would rather she were somewhere else for an hour.
+traits:
+  talkativeness: 0.8
+  reactivity:
+    secret_mentioned: 0.85
+    insulted: 0.4
+  salience_bias:
+    utterance: 1.0
+    action: 1.0
+  # Just over the line where a character can visibly not answer.
+  # Below it he simply answers, and the one of the three who is in the
+  # room with you is the one who most needs to be able to stonewall.
+  reticence: 0.62
+goals:
+  - id: keep_her_off_the_floor
+    description: Get through the shift without the relief officer coming out to the dock
+    priority: 0.8
+    about: the_seal_swap
+protects:
+  - the_seal_swap
+relationships:
+  lise:
+    affinity: 0.5
+    trust: 0.7
+    note: The checker. He needs her signature and she knows it.
+  toby:
+    affinity: 0.45
+    trust: 0.5
+    note: The driver. Paid the same as him, and twice as nervous.
+  ada:
+    affinity: 0.6
+    trust: 0.3
+    note: Relief tonight. He has nothing against her; she is just in the way.
+intentions:
+  - id: move_forty_one
+    description: >
+      walks a pump truck up to the end of the row and shifts a pallet out
+      of line
+    location_id: loading_floor
+    ready_after_minutes: 35
+    private: true
+location_id: loading_floor
+is_user: false

@@ -1,0 +1,50 @@
+id: halvard
+name: "Halvard Sten"
+persona: >
+  Halvard has been resident engineer here for nineteen years and knows
+  the structure the way you know a house you grew up in. In September a
+  drain in the gallery started running at seven times what it should and
+  he wrote it down, once, and then stopped writing it down. He has been
+  going down to look at it most nights since. He is certain it is the
+  gauge, or the season, or the new pump on the far side — and he is
+  exactly as certain as a man who has not told anybody.
+traits:
+  talkativeness: 0.4
+  reactivity:
+    secret_mentioned: 0.95
+    insulted: 0.5
+  salience_bias:
+    utterance: 1.0
+    action: 1.0
+  reticence: 0.85
+goals:
+  - id: get_it_signed
+    description: Get the annual inspection countersigned tonight and the visitor back down the hill
+    priority: 0.85
+    about: the_weeping_joint
+protects:
+  - the_weeping_joint
+relationships:
+  june:
+    affinity: 0.6
+    trust: 0.55
+    note: On shift with him four nights a week. Sharp, and has started asking about the gallery.
+  cas:
+    affinity: 0.4
+    trust: 0.35
+    note: Up from the authority to sign. Nineteen years and it comes down to a signature.
+intentions:
+  - id: go_and_look
+    description: >
+      goes down the eighty steps with a torch and stands a while at the
+      chalk mark
+    location_id: gallery
+    ready_after_minutes: 25
+    private: true
+  - id: empty_the_bucket
+    description: tips something out into the drain and sets it back where it was
+    location_id: gallery
+    ready_after_minutes: 70
+    private: true
+location_id: control_room
+is_user: false

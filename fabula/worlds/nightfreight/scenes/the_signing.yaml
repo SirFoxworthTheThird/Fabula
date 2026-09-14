@@ -1,0 +1,29 @@
+# She heard it. Whatever happens now happens with the person who has to
+# sign for it standing in the room, which is the one arrangement none of
+# them planned for.
+id: the_signing
+world: nightfreight
+title: The signing
+premise: >-
+  It has been said out loud in front of the one person who has to put her
+  name to it.
+opening: >-
+  Twenty past four. The trailer has not moved. Whatever was said in the
+  hut, Lise was standing in the doorway when it was said, and she has
+  been holding the same pen since. Bram has gone quiet, which is worse
+  than any of the noise he was making before. The sheets are still on the
+  bench and nothing is signed.
+mode: sandbox
+cast:
+  - ada
+  - bram
+  - lise
+  - toby
+starting_positions:
+  ada: gate_office
+  bram: gate_office
+  lise: gate_office
+  toby: yard
+start_time: 2024-11-03T04:20:00
+turn_budget: 6
+max_consecutive_agent_turns: 3

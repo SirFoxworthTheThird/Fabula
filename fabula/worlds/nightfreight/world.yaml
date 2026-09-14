@@ -1,0 +1,72 @@
+# A job, which is the shape none of the other worlds have. Everywhere
+# else one person is holding something back from the room; here the room
+# is holding it back from *you*. Same machinery, the other way up:
+# withholding is not audience-aware, so a secret is kept from whoever
+# asks — which means the player is always the one nobody is telling, and
+# three people deflecting the same question is what a conspiracy is.
+id: nightfreight
+title: Night freight
+blurb: >-
+  A bonded warehouse at three in the morning, and everybody but you knows
+  what is going out on the four o'clock.
+language: en
+
+rooms:
+  gate_office:
+    name: the gate office
+    description: >
+      A hut with a window onto the yard and a kettle that has boiled
+      twice. The night book is open at your shift, the last four lines in
+      somebody else's hand. From here you can see the dock lights and
+      about a third of the floor.
+    adjacent:
+      loading_floor: adjacent
+  loading_floor:
+    name: the loading floor
+    description: >
+      Concrete, cold, lit in strips with long dark between them. Pallets
+      shrink-wrapped and numbered in marker, a pump truck left where
+      somebody stopped pushing it, and a bench along the wall under the
+      shift board.
+    adjacent:
+      gate_office: adjacent
+      cage: adjacent
+      yard: adjacent
+  cage:
+    name: the cage
+    description: >
+      The bonded store: a steel mesh room inside the building, a door
+      with two locks and a tally board screwed to the frame. Duty is not
+      paid on anything in here until it leaves properly.
+    adjacent:
+      loading_floor: adjacent
+  yard:
+    name: the yard
+    description: >
+      Wet tarmac and sodium light, the trailer backed up to the dock with
+      its engine running because it always is. Beyond the gate the road
+      is empty in both directions.
+    adjacent:
+      loading_floor: adjacent
+
+# One thing, and three people holding it. The keywords are what somebody
+# would actually say out loud to name it — not "seals", which is a word
+# doing scenery duty in a warehouse.
+facts:
+  the_seal_swap:
+    keywords:
+      - the seal swap
+      - swapping the seals
+      - swapped the seals
+      - swap the seals
+
+items:
+  the_seal_register:
+    name: the register on the bench
+    location_id: loading_floor
+    reveals: the_seal_swap
+    text: >
+      Numbered lines, two to a pallet, in the checker's small hand. Forty
+      to forty-four run straight down the page. Forty-one has been
+      written twice — once with a bonded number and once, underneath and
+      pressed harder, with an ordinary one. Neither has been struck out.

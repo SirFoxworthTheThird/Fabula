@@ -1,0 +1,37 @@
+# The arc. You came to sign a piece of paper and the road home is shut.
+# Over when what is actually wrong with the dam is finally said out loud.
+id: the_countersignature
+world: stillwater
+title: The countersignature
+premise: >-
+  You came up to sign off the annual inspection, and the road down is
+  closed until morning.
+opening: >-
+  Half past nine at Stillwater, and the road down to the village went
+  under at seven. You are here to countersign an annual inspection that
+  is already three weeks late, the folder is on the desk in the office,
+  and the resident engineer has twice now said he will fetch it. The
+  overflow has been louder every time somebody opens the door. You are
+  not going anywhere tonight.
+mode: arc
+cast:
+  - cas
+  - halvard
+  - june
+starting_positions:
+  cas: control_room
+  halvard: control_room
+  june: control_room
+start_time: 2024-11-19T21:30:00
+end_condition:
+  fact_spoken: the_weeping_joint
+turn_budget: 6
+max_consecutive_agent_turns: 3
+next:
+  # Whether June heard it decides the night. She is the one who would
+  # pick up the phone; he is the one who has spent two months not.
+  - scene: the_call
+    when:
+      character_at:
+        june: control_room
+  - scene: first_light

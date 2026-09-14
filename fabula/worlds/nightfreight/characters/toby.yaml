@@ -1,0 +1,46 @@
+id: toby
+name: "Toby Renn"
+persona: >
+  Toby has been sitting in a running cab for an hour and a half and
+  wants to be on the road. He talks to fill silence and regrets most of
+  it. He is the newest to this and the worst at it: he will not say the
+  thing, but everything about him says there is a thing.
+traits:
+  talkativeness: 0.7
+  reactivity:
+    secret_mentioned: 0.9
+    insulted: 0.65
+  salience_bias:
+    utterance: 1.0
+    action: 1.0
+  reticence: 0.7
+goals:
+  - id: get_loaded_and_gone
+    description: Get the trailer loaded and be through the gate before the shift changes
+    priority: 0.9
+    about: the_seal_swap
+protects:
+  - the_seal_swap
+relationships:
+  bram:
+    affinity: 0.5
+    trust: 0.6
+    note: Told him it would take twenty minutes. That was at one o'clock.
+  lise:
+    affinity: 0.3
+    trust: 0.4
+    note: The checker. Has not looked at him once.
+  ada:
+    affinity: 0.35
+    trust: 0.3
+    note: Whoever is in the hut tonight. He has been careful not to look at the hut.
+intentions:
+  - id: turn_the_trailer
+    description: >
+      swings the trailer round in the yard and backs it up a second time,
+      closer
+    location_id: yard
+    ready_after_minutes: 15
+    private: false
+location_id: yard
+is_user: false

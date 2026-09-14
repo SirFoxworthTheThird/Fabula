@@ -1,0 +1,41 @@
+# The arc. Three people have already agreed and the fourth is holding the
+# keys. Over when somebody finally says it out loud in front of her —
+# which is the disaster for them and the whole story for her.
+id: the_four_oclock
+world: nightfreight
+title: The four o'clock
+premise: >-
+  You are covering somebody else's shift, and the yard is busier than it
+  should be at this hour.
+opening: >-
+  Three in the morning at Weir Road, and you are relief. The night book
+  has four lines in it that are not yours and none of them say what has
+  been going on since one. There is a trailer backed up to the dock with
+  its engine running, a foreman on the floor who has said good evening to
+  you twice, and a checker somewhere in the bonded store who has not come
+  out. Nothing here is your business until four o'clock, when you sign.
+mode: arc
+cast:
+  - ada
+  - bram
+  - lise
+  - toby
+starting_positions:
+  ada: gate_office
+  bram: gate_office
+  lise: cage
+  toby: yard
+start_time: 2024-11-03T03:05:00
+end_condition:
+  fact_spoken: the_seal_swap
+turn_budget: 6
+max_consecutive_agent_turns: 3
+next:
+  # Whether Lise was standing there when it came out decides everything:
+  # she is the one who has to sign, and a thing said in front of her is a
+  # thing she cannot un-hear before the pen is in her hand.
+  - scene: the_signing
+    when:
+      character_at:
+        lise: gate_office
+  - scene: what_went_out
