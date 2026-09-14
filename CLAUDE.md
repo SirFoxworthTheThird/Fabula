@@ -71,6 +71,15 @@ bug with no symptom. Check the numbers against the code, not against the prose.
 What is still untried: a comedy, which is tone rather than structure, and a romance, which
 the `a wanting` shape covers for generated worlds and no hand-written world has.
 
+And one the shelf itself taught: **`nadia_sokolova` was never a world.** It was the output
+of importing a character card during the cards work, left in the worlds directory, and
+swept into the package when the worlds moved. One room called `here` with an empty
+description, no facts, and winterlight's blurb copied verbatim — so the shelf showed two
+entries with identical text, one of which could not tell a story. A card import is
+deliberately shallow; shipping one as a sample misrepresents the app. Removed. The rule:
+**the worlds directory is a shelf, not a scratch directory** — anything written there by a
+tool ends up in front of a person.
+
 ## What "local" means, and what it costs
 
 **The application is local, not the models.** It runs on your machine — a package you
