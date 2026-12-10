@@ -67,6 +67,10 @@ CLIENT_TEMPLATES: dict[str, str] = {
     "now_in": "You are in {room}.",
     "no_such_room": "There is no {room} to go to.",
     "no_answer": "No one answers.",
+    # Somebody walking in, said plainly — what an arrival becomes when the
+    # narrator's version of it broke a rule and somebody still has to
+    # come through the door.
+    "comes_in": "{name} comes in.",
     "opens": "{name} opens {thing}.",
     "things_here": "Here: {things}.",
     "nothing_here": "There is nothing here to read.",

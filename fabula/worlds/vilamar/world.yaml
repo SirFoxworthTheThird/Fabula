@@ -66,6 +66,7 @@ phrasing:
     now_in: "Estás n{room}."
     no_such_room: "Não há nenhum sítio chamado {room}."
     no_answer: "Ninguém responde."
+    comes_in: "{name} entra."
     opens: "{name} abre {thing}."
     things_here: "Aqui: {things}."
     nothing_here: "Não há aqui nada para ler."

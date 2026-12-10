@@ -423,7 +423,14 @@ class Director:
                 decision = Decision(kind="narrate", character_id=NARRATOR_ID, bids=bids)
 
             if decision.kind == "fire_pressure":
-                new_event = self._fire(decision.pressure)
+                fired = self._fire(decision.pressure)
+                if fired is None:
+                    # Its prose broke a rule the narration below is held
+                    # to. Nothing was logged, so the pressure is still
+                    # unspent and comes round again in other words.
+                    consecutive_agent_turns += 1
+                    continue
+                new_event = fired
             elif decision.kind == "withhold":
                 character = self.characters[decision.character_id]
                 location = location_at_seq(
@@ -462,7 +469,7 @@ class Director:
                 content = self.narrator.generate(
                     last_event, all_events, self.world, beat=beat, present=here
                 )
-                named = invents_a_fact(content, self.world) or self._plays_the_player(content)
+                named = self._unfit(content)
                 if named:
                     # A narration that names a fact raises the subject in
                     # front of everybody in the room — it satisfies
@@ -1035,6 +1042,9 @@ class Director:
             return None
 
         content = self.narrator.materialize(summary_event, self.world)
+        if self._unfit(content):
+            # Left as the summary it was; the next look asks again.
+            return None
         event = self.build_event(
             "narration",
             None,
@@ -1236,14 +1246,42 @@ class Director:
         # interrupts: somebody with something to say still wins the turn.
         return (made, made.weight) if made else None
 
-    def _fire(self, pressure: Pressure) -> Event:
+    def _unfit(self, content: str) -> str | None:
+        """Why this narration may not be shown, or None.
+
+        Every piece of prose the narrator writes into the log is held to
+        the same two rules: it may not say a fact nobody said, and it may
+        not play the player. A pressure's rendering used to be exempt,
+        and a recorded 3B session found what that costs — the mother
+        calling from upstairs became "Elena's voice climbs up the
+        stairwell, 'I saw them in your sewing kit yesterday!'", a line the
+        player never said, in front of the whole house.
+        """
+        return invents_a_fact(content, self.world) or self._plays_the_player(content)
+
+    def _fire(self, pressure: Pressure) -> Event | None:
         """Turn an authored pressure into one ordinary event. The firing is
         recorded in the event's metadata, so cooldown and max_fires derive
         from the log rather than from state held on the side — an unlogged
-        firing would be the same class of bug as an unlogged utterance."""
+        firing would be the same class of bug as an unlogged utterance.
+
+        When the rendering is unfit to show, an arrival still happens, in
+        the plainest words the world has for it: a small model names the
+        player in nearly every entrance it writes ("her eyes scanning for
+        Elena"), and an arrival that waited for one that did not would be
+        somebody who never comes through the door. Anything else is None,
+        and then nothing has happened: the prose is checked before anybody
+        is admitted, so a refused firing leaves no trace for cooldown or
+        the cast to read."""
         effect = pressure.effect
         location_id = effect["location"]
         actor_id = effect.get("actor")
+        content = self.narrator.render_pressure(pressure, location_id, self.world)
+        if self._unfit(content):
+            actor = self.characters.get(actor_id) or self.waiting.get(actor_id)
+            if effect["kind"] != "arrival" or actor is None:
+                return None
+            content = self.world.phrasing.say("comes_in", name=actor.name)
         if effect["kind"] == "arrival" and actor_id in self.waiting:
             self.admit(actor_id)
         metadata = {"pressure_id": pressure.id}
@@ -1254,7 +1292,6 @@ class Director:
             metadata["invented"] = True
         if effect["kind"] == "state_change":
             metadata |= {"character_id": actor_id, "state": effect["state"]}
-        content = self.narrator.render_pressure(pressure, location_id, self.world)
         return self.build_event(
             effect["kind"],
             actor_id,
