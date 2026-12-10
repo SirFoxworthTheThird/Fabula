@@ -467,5 +467,11 @@ through a door. Asked and settled — do not add it back as a gap.
 The first dent: **the character you play is yours.** A name and a line about how
 you come across, chosen where you pick the story, with the name substituted through every
 piece of authored prose that used the old one and the line becoming something the room
-actually perceives. Everyone *else* is still somebody the author wrote — a cast you can
-name yourself is still ahead.
+actually perceives. And everybody else can be named too, by the same substitution done for
+the whole cast in one pass — which is what makes swapping two names a swap.
+
+Building that found the thing worth more than the feature: **the name you chose stopped at
+the first seam.** `go_on` opened the next scene without the player, so a story played as
+Wren was played as Elena from the second scene on. Nothing tested a choice made at the
+start of a story against the *end* of the first scene. Anything a player chooses once is
+a value every later `Session.open` has to be handed, and the seam is where to check it.

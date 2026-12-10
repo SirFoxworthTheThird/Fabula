@@ -33,7 +33,7 @@ from fabula.models import Character, ProjectedEvent
 from fabula.session import Session
 from fabula.sharing import SUFFIX as SHARED
 from fabula.sharing import NotAWorld, pack, unpack
-from fabula.loader import catalogue
+from fabula.loader import catalogue, naming_complaint
 
 
 def _wrap(text: str, width: int = 76) -> str:
@@ -218,6 +218,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--as", dest="played_as", default=None, metavar="NAME",
         help="Play as somebody of your own rather than the authored character",
+    )
+    parser.add_argument(
+        "--call", dest="calls", action="append", default=[], metavar="ID=NAME",
+        help="Call somebody else in the story something else (repeatable), "
+             "e.g. --call maria='Ana Duarte'",
     )
     parser.add_argument(
         "--look", default=None, metavar="LINE",
@@ -440,8 +445,14 @@ def main(argv: list[str] | None = None) -> None:
     else:
         if not args.scene:
             parser.error("a new story needs a scene: fabula <world> <scene>")
-        player = Player(name=args.played_as or "", look=args.look or "")
-        complaint = player.complaint()
+        calls = []
+        for call in args.calls:
+            who, separator, name = call.partition("=")
+            if not separator or not who.strip() or not name.strip():
+                parser.error(f"--call takes ID=NAME, not {call!r}")
+            calls.append((who.strip(), name.strip()))
+        player = Player(name=args.played_as or "", look=args.look or "", cast=tuple(calls))
+        complaint = naming_complaint(library.worlds_root / args.world, player)
         if complaint:
             parser.error(complaint)
         session = library.start(

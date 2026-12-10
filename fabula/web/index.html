@@ -207,6 +207,23 @@
     width: 4.5rem;
     flex: none;
   }
+  /* Everybody else, by the name the author gave them. A name is longer
+     than "Name", and it is a person rather than a field. */
+  .who-form .others { margin: 4px 0 10px; }
+  .who-form .others summary {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink-dim);
+    cursor: pointer;
+    margin-bottom: 9px;
+  }
+  .who-form .others .field label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+    width: 9rem;
+  }
   /* How the story gets played, asked next to who you are in it. A
      sentence rather than a field label: it is a choice about the whole
      run, not another blank to fill in. */
@@ -965,8 +982,8 @@ const api = {
     }),
   stories: () => ask("/stories"),
   problems: () => ask("/problems"),
-  startStory: (world, scene, character, openEnded) =>
-    send("/stories", {world, scene, character, open_ended: openEnded}),
+  startStory: (world, scene, character, openEnded, names) =>
+    send("/stories", {world, scene, character, open_ended: openEnded, names: names || {}}),
   playCard: (file, name) =>
     ask(`/cards?name=${encodeURIComponent(name || "")}`, {
       method: "POST",
@@ -1769,6 +1786,22 @@ function askWho(holder, button, world, scene) {
     form, "Anyone can see", "one line — what the room notices about you", usually.look || ""
   );
 
+  // And everybody else, if you want them to be somebody. Folded away:
+  // most people will not, and a form of six boxes in front of Begin is
+  // a form. Left empty, a box means the name the author gave them.
+  const others = {};
+  if ((scene.people || []).length) {
+    const fold = document.createElement("details");
+    fold.className = "others";
+    const summary = document.createElement("summary");
+    summary.textContent = "Call the others something else";
+    fold.appendChild(summary);
+    for (const person of scene.people) {
+      others[person.id] = field(fold, person.name, person.name, "");
+    }
+    form.appendChild(fold);
+  }
+
   // How this story gets played, asked where it is chosen. Not a property
   // of the world: the same house can be a story you finish or one you
   // stay in, and that is the player's call rather than the author's.
@@ -1807,8 +1840,12 @@ function askWho(holder, button, world, scene) {
     notice.classList.remove("bad");
     notice.textContent = "";
     const character = {name: name.value.trim(), look: look.value.trim()};
+    const names = {};
+    for (const [id, input] of Object.entries(others)) {
+      if (input.value.trim()) names[id] = input.value.trim();
+    }
     try {
-      const opened = await api.startStory(world.id, scene.id, character, run.checked);
+      const opened = await api.startStory(world.id, scene.id, character, run.checked, names);
       await enter(Promise.resolve(opened), true);
     } catch (failure) {
       // The story was not started, so this is a correction rather than

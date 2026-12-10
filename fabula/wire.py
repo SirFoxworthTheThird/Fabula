@@ -158,6 +158,10 @@ class NewStory(BaseModel):
     scene: str
     title: str | None = None
     character: NewCharacter | None = None
+    # Everybody else the player wants called something else: character id
+    # to name. Ids are the world's, and a name that clashes with somebody
+    # already in it is refused rather than guessed at.
+    names: dict[str, str] = Field(default_factory=dict, max_length=12)
     # Played to stay in rather than to finish: no ending is reported, no
     # seam is crossed, and the engine writes what happens next once the
     # authored complications are spent.

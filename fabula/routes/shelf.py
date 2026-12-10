@@ -17,7 +17,7 @@ from fabula.discovery import invents_a_fact
 from fabula.inspect import complaints
 from fabula.invent import CannotInvent, invent
 from fabula.llm import ModelUnavailable, get_default_llm
-from fabula.loader import catalogue, load_characters, load_scene, load_world
+from fabula.loader import catalogue, load_characters, load_scene, load_world, naming_complaint
 from fabula.player import Player
 from fabula.service import CARD_BYTES, Service, bounded, service
 from fabula.settings import remember_player
@@ -41,8 +41,9 @@ def start_story(
     player = Player(
         name=(body.character.name if body.character else ""),
         look=(body.character.look if body.character else ""),
+        cast=tuple(body.names.items()),
     )
-    complaint = player.complaint()
+    complaint = naming_complaint(svc.world_dir(body.world), player)
     if complaint:
         raise HTTPException(status_code=400, detail=complaint)
     if player.look.strip():

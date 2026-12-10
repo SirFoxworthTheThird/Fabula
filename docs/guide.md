@@ -809,6 +809,31 @@ still has to clear the world it lands in — a look that names a fact of *this* 
 refused here exactly as if it had just been typed, because a default is not a
 permission.
 
+#### And everybody else
+
+The rest of the cast can be called something else too — under **Call the others
+something else** on the same form, or `--call ID=NAME` as many times as you like:
+
+```bash
+fabula ashgrove the_dinner --as Wren --call maria="Ana Duarte" --call tomas=Teo
+```
+
+It is the same substitution over the same authored prose, done for everybody at once,
+which is what lets two names be swapped rather than both ending up the second. The full
+name, the first name and the surname are each replaced — so "Mrs Hale" in an opening
+becomes "Mrs Price" — but a part of a name two people share is left alone: in a family of
+Reys, "Rey" on its own could be any of them. Ids never change. Only the people already in
+the scene are offered, because somebody who only arrives later is not announced on the
+shelf; they keep the author's names.
+
+Two things are refused rather than guessed at: giving two people the same name, and giving
+somebody the name of a character still called that — two Marias in one kitchen, and
+nobody, the engine included, able to tell which one was meant.
+
+The names are kept with the story and go on into every scene after the first. That last
+part was a bug before this existed: crossing into the next scene dropped the name you had
+chosen, so your sister who called you Wren all evening called you Elena the next morning.
+
 ### Your stories
 
 A story is saved the moment you start it, and it is yours: one SQLite file, in
