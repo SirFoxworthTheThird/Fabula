@@ -95,11 +95,10 @@ nowhere to store a credential even if it wanted to.
 So model cost and latency are the *user's* bill and the *user's* wait, not a hardware
 ceiling — which makes them an engineering problem rather than a disqualifier. They are
 still real. A turn costs one model call per agent that bids, plus the narrator, plus one
-per remembered moment per character:
+reading per character who kept anything that turn:
 
 ```
-ashgrove    (2 agents, 3 player lines) -> 33 model calls
-winterlight (4 agents, 3 player lines) -> 51 model calls
+ashgrove    (3 player lines) -> 16 model calls   (35 before readings were batched)
 ```
 
 The bids and the readings now go out together rather than one at a time, which at 300 ms
@@ -116,13 +115,25 @@ itself afterwards on the stream. The same click, 0.14s. The rule that generalise
 the player spends *inside* the story, watching it happen, is not the same wait as one they
 spend in front of a button, even when the clock says it is. Look for the others.
 
-The next thing available here is deferring the readings to the end of a turn instead of
-issuing them after each event — in-scene beliefs are only read back by the reveal and by
-the guard on a reading itself, so a turn's readings could be one batch rather than eight.
-That one changes when a belief becomes durable within a turn, so it is not free.
+~~The next thing available here is deferring the readings to the end of a turn.~~ Done,
+and it was the biggest single cost in the engine. A reading used to be one call per
+remembered moment per character, issued after every event, so a turn with four events
+waited on four rounds of them one after another. Nothing inside a turn reads a reading
+back (only a later scene, the reveal and the playtest dump do), so the belief is stored
+the moment it forms and what the character made of it is asked at the end of the turn,
+once per character, all at once (`Director.read_back`). Measured over twelve lines in four
+worlds: 409 calls became 289, readings 196 became 76. Three lines of `ashgrove` at 300 ms a
+call: 35 calls and 7.3s became 16 calls and 3.9s. One moment is still asked exactly as
+before; several are one prompt with the moments numbered, and a small model that answers
+without numbers is handled rather than lost (one sentence goes to the latest moment).
+
+What is left, in order: the lines themselves (the product), the bids (one per character
+in the ambiguous band, already in parallel), summaries of older history, and pressures.
+Every one of those changes what somebody says or knows, so none of them is a free cut.
 
 The other half of the same bill is *which* model answers, and the split that pays is by
-job rather than by who: measured on `ashgrove`, 24 of a turn's 35 calls are the memory
+job rather than by who: measured on `ashgrove` before the readings were batched, 24 of a
+turn's 35 calls were the memory
 readings, the summaries, the classifications and the director's beat — none of which
 anybody reads — against 11 of character lines and narration, which are the product.
 `--fast-model` sends the first group somewhere cheaper. The trap is that the readings feed

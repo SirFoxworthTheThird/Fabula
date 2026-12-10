@@ -41,17 +41,27 @@ def a_director(scenario, store, llm):
     return Director(store, world, characters, scene, Narrator(llm), llm)
 
 
+def _turn(director, event):
+    """A turn, ended the way the session ends one: what everybody made of
+    it is asked for once it is over, not moment by moment."""
+    played = director.run_turn(event)
+    director.read_back()
+    return played
+
+
 def test_a_belief_keeps_the_echo_and_gains_a_reading(scenario, store):
     llm = FakeLLM(canned={"interpret:maria": "Maria thinks her sister is stalling."})
     director = a_director(scenario, store, llm)
 
-    director.run_turn(director.build_event("utterance", "elena", "study", "Maria, you're quiet."))
+    _turn(director, director.build_event("utterance", "elena", "study", "Maria, you're quiet."))
 
     beliefs = store.get_beliefs("maria")
     assert beliefs
-    first = beliefs[0]
-    assert first.content == "Maria, you're quiet."          # the projection, untouched
-    assert first.interpretation == "Maria thinks her sister is stalling."
+    assert beliefs[0].content == "Maria, you're quiet."     # the projection, untouched
+    # She kept two moments — the line and her own answer — and was asked
+    # about both at once, at the end of the turn. The reading lands on one
+    # of them; every one keeps its echo.
+    assert "Maria thinks her sister is stalling." in [b.interpretation for b in beliefs]
 
 
 def test_without_a_model_a_belief_is_still_a_belief(scenario, store):
@@ -212,7 +222,7 @@ def test_what_a_character_carries_in_reaches_the_next_scene(scenario, store):
     world, characters, scene = scenario
     llm = FakeLLM(canned={"interpret:maria": "Maria thinks her brother is avoiding her."})
     director = a_director(scenario, store, llm)
-    director.run_turn(director.build_event("utterance", "elena", "study", "Maria, you're quiet."))
+    _turn(director, director.build_event("utterance", "elena", "study", "Maria, you're quiet."))
 
     later = scene.model_copy(update={"id": "the_morning_after"})
     next_director = Director(store, world, characters, later, Narrator(llm), llm)
@@ -230,7 +240,7 @@ def test_tonights_own_beliefs_are_not_replayed_as_memory(scenario, store):
     have a character remember the last ten minutes twice."""
     llm = FakeLLM(canned={"interpret:maria": "Maria thinks her sister is stalling."})
     director = a_director(scenario, store, llm)
-    director.run_turn(
+    _turn(director, 
         director.build_event("utterance", "elena", "study", "Maria, you're quiet.")
     )
 
@@ -247,7 +257,7 @@ def test_the_same_impression_twice_is_listed_once(scenario, store):
     llm = FakeLLM(canned={"interpret:maria": "Maria thinks something is being kept from her."})
     director = a_director(scenario, store, llm)
     for line in ("Maria, you're quiet.", "Maria, are you listening?"):
-        director.run_turn(director.build_event("utterance", "elena", "study", line))
+        _turn(director, director.build_event("utterance", "elena", "study", line))
 
     later = scene.model_copy(update={"id": "the_morning_after"})
     next_director = Director(store, world, characters, later, Narrator(llm), llm)
@@ -264,7 +274,7 @@ def test_carrying_memory_in_cannot_carry_the_secret_in(scenario, store):
     world, characters, scene = scenario
     llm = FakeLLM()
     director = a_director(scenario, store, llm)
-    director.run_turn(
+    _turn(director, 
         director.build_event(
             "utterance", "tomas", "kitchen",
             "I broke Grandma's music box, and I let them blame the cat.",
@@ -290,7 +300,7 @@ def test_a_weak_reading_cannot_delete_the_memory_it_annotates(scenario, store):
     world, characters, scene = scenario
     useless = FakeLLM(canned={"interpret:tomas": "Something happened."})
     director = a_director(scenario, store, useless)
-    director.run_turn(
+    _turn(director, 
         director.build_event(
             "utterance", "tomas", "kitchen",
             "I broke Grandma's music box, and I let them blame the cat.",

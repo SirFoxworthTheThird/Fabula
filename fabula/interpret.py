@@ -28,6 +28,8 @@ the engine:
 """
 from __future__ import annotations
 
+import re
+
 from fabula.db import EventStore
 from fabula.llm import LLMClient
 from fabula.models import Character, ProjectedEvent
@@ -144,3 +146,170 @@ def _read(
         + f"In one sentence: what does {character.name} now think is going on?"
     )
     return llm.complete(system=system, prompt=prompt, key=f"interpret:{character.id}")
+
+
+def read_moments(
+    character: Character,
+    windows: list[list[ProjectedEvent]],
+    world: World,
+    store: EventStore,
+    llm: LLMClient | None,
+) -> list[str]:
+    """Several moments' readings for one character, in one call.
+
+    A reading is read back only in a later scene, by the reveal, and by
+    the playtest's dump — never inside the turn that formed it — so the
+    turn's moments can wait for its end and be asked about together. It
+    was one call per moment per character, more than half of everything
+    a turn cost; now it is one per character who kept anything.
+
+    One moment is asked exactly as `interpret` asks it, so a character
+    who heard one thing reads it the same way they always did. Each
+    reading still passes the same guard against its own run-up, and a
+    moment the answer skipped keeps its echo, as a failed reading always
+    has.
+
+    Reads only — it runs on a worker thread, beside everybody else's —
+    so remembering the readings is the caller's, on the turn's own.
+    """
+    if llm is None or not windows:
+        return ["" for _ in windows]
+    readings: list[str | None] = [
+        store.get_interpretation(character.id, span_key(character.id, window))
+        for window in windows
+    ]
+    unread = [i for i, reading in enumerate(readings) if reading is None]
+    if len(unread) == 1:
+        only = unread[0]
+        readings[only] = propose_interpretation(character, windows[only], world, store, llm)
+    elif unread:
+        answered = _read_many(character, [windows[i] for i in unread], llm, world.language)
+        for i, text in zip(unread, answered):
+            text = text.strip()
+            if text and invented_fact(text, windows[i], character, world, store):
+                text = ""
+            readings[i] = text
+    return [reading or "" for reading in readings]
+
+
+def _read_many(
+    character: Character, windows: list[list[ProjectedEvent]], llm: LLMClient, language: str = "en"
+) -> list[str]:
+    """One question for several moments: everything they perceived across
+    the moments' run-ups, oldest first, with the moments to read marked."""
+    lines: dict[int, ProjectedEvent] = {}
+    for window in windows:
+        for perceived in window:
+            lines.setdefault(perceived.event.seq, perceived)
+    marked = {window[-1].event.seq: n for n, window in enumerate(windows, start=1)}
+    transcript = "\n".join(
+        (f"[{marked[seq]}] " if seq in marked else "- ") + lines[seq].perceived_content
+        for seq in sorted(lines)
+    )
+    unclear = any(p.perception == "degraded" for p in lines.values())
+    name = character.name
+    system = (
+        f"You write down what {name} privately made of some moments. "
+        f"{character.persona}\n"
+        "Everything you are given is what they personally perceived, and some of it "
+        "may have been unclear to them. Never add a fact that is not in the lines given, "
+        "never resolve something unclear into something specific, and never write what "
+        "anyone else is thinking."
+        + write_in(language)
+    )
+    # No template to fill in: a 3B shown "1: ..., 2: ..." copied it,
+    # dots included, onto one line. And "what they make of it", said
+    # twice, because asked about several moments at once it otherwise
+    # describes what happened — "Maria picks up a letter" — which is the
+    # echo again rather than a reading of it.
+    prompt = (
+        f"What {name} perceived, oldest first. The numbered lines are the moments:\n"
+        f"{transcript}\n\n"
+        + ("Some of it they did not catch clearly.\n" if unclear else "")
+        + f"For each numbered moment, write its number and then one sentence on what "
+        f"{name} makes of it — not what happened, but what {name} now thinks is going on. "
+        f"One line per moment."
+    )
+    answer = llm.complete(system=system, prompt=prompt, key=f"interpret:{character.id}")
+    return _numbered(answer or "", len(windows), [p.perceived_content for p in lines.values()])
+
+
+# A number opening an answer: "1.", "1:", "[1]", "(1)", "Moment 1 —".
+# Bracketed, or followed by a stop, so "he counts 2 cups" is not a number.
+_MARK = re.compile(
+    r"(?:^|(?<=\s))(?:moment\s*)?"
+    r"(?:[\[(](\d+)[\])]\s*[.:\-\u2014]?|(\d+)\s*[.:)\-\u2014])\s+",
+    re.IGNORECASE,
+)
+
+
+def _words(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+# Whatever numbering opens a line, separator or none: "- 2 Nobody touched it."
+_LEAD = re.compile(r"^\s*-?\s*(?:moment\s*)?[\[(]?\d+[\])]?\s*[.:)\-\u2014]?\s*", re.IGNORECASE)
+
+# A number alone on a line, as "- 1" or "1": the answer follows below it.
+# The prompt asks what somebody "makes of" each moment, and a small model
+# sometimes writes the moment out and then "Maria makes of it: …" — the
+# reading is whatever follows the last such phrase.
+_MAKES = re.compile(r"\bmakes of (?:it|this|that)\s*[:\u2014-]\s*", re.IGNORECASE)
+
+
+def _made_of(text: str) -> str:
+    return _MAKES.split(text)[-1].strip()
+
+
+_ALONE = re.compile(r"^\s*-?\s*[\[(]?(\d+)[\])]?\s*[.:]?\s*$")
+
+
+def _numbered(answer: str, count: int, perceived: list[str] = ()) -> list[str]:
+    """The readings in an answer, by number, wherever the numbers fall —
+    on lines of their own or several on one line, which is how a small
+    model writes them as often as not.
+
+    A small model also copies the transcript back, numbering the moment
+    as well as its reading: "1. Maria is in the study." and then "[1]
+    Maria thinks…". A line that only repeats something perceived is an
+    echo, not a reading, and is set aside before anything is counted;
+    when a number is answered twice, the later answer is the reading.
+    """
+    echoes = {_words(line) for line in perceived}
+
+    def echo(text: str) -> bool:
+        said = _words(_LEAD.sub("", text, count=1))
+        return bool(said) and said in echoes
+
+    kept = []
+    for line in answer.splitlines():
+        alone = _ALONE.match(line)
+        if alone:
+            kept.append(f"{alone.group(1)}.")
+        elif not echo(line):
+            kept.append(line)
+    answer = "\n".join(kept)
+
+    found: dict[int, str] = {}
+    marks = [m for m in _MARK.finditer(answer + " ") if 1 <= int(m.group(1) or m.group(2)) <= count]
+    for here, after in zip(marks, marks[1:] + [None]):
+        text = answer[here.end(): after.start() if after else len(answer)]
+        text = " ".join(text.strip().strip(",;/").strip().split())
+        # A copied line can also ride along inside the reading itself, as
+        # "Maria thinks … - Nobody touched it.", or open it, as "- 1 Maria".
+        text = " - ".join(part for part in re.split(r"\s+-\s+", text) if not echo(part))
+        text = _made_of(_LEAD.sub("", text, count=1))
+        if sum(c.isalpha() for c in text) >= 3 and not echo(text):
+            found[int(here.group(1) or here.group(2))] = text
+    written = [_made_of(line) for line in answer.splitlines() if line.strip()]
+    if not found:
+        # A small model asked for numbered lines does not always number
+        # them. One line per moment is taken in order; a single sentence
+        # answers "what do they think now", which is the latest moment's
+        # question. Anything else is unreadable, and every moment keeps
+        # its echo.
+        if len(written) == count:
+            found = dict(enumerate(written, start=1))
+        elif len(written) == 1:
+            found = {count: written[0]}
+    return [found.get(n, "") for n in range(1, count + 1)]
