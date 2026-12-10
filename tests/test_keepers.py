@@ -251,3 +251,25 @@ def test_the_browser_is_handed_it_with_the_room(tmp_path):
 
     assert ring["keeping"] == ["the knockout"]
     assert mark["keeping"] == []
+
+
+# --- reading a run ---------------------------------------------------------
+
+
+def test_a_playtest_says_where_the_scene_was_over(capsys):
+    """A transcript used to run on past its own ending without a word, and
+    reading one is how this world was checked — a missed ending and an
+    ending that never came looked exactly the same. Two lines with the
+    ring alone, then she comes through, and then it is said in front of
+    her: the marker falls after the last line and nowhere before."""
+    from fabula.playtest import playtest
+
+    script = [
+        "/go library", "Is the knockout still on?", "Who takes forty?",
+        "And the drawing after?", "What about the knockout?",
+    ]
+    playtest(HARTWELL, "lot_forty", script, llm=FakeLLM(), show_beliefs=False)
+
+    out = capsys.readouterr().out
+    assert out.count("the scene is over here") == 1
+    assert out.index("What about the knockout?") < out.index("the scene is over here")

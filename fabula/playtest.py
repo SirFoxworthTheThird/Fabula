@@ -110,6 +110,7 @@ def playtest(
         print(format_line(projected, characters))
     print()
 
+    over = False
     for line in script:
         print(f"{you.name:>10}> {line}")
         outcome = run_command(session, line, consent=lambda _minutes: True)
@@ -121,6 +122,14 @@ def playtest(
             if projected.event.actor_id == you.id:
                 continue  # already shown as the prompt line
             print(format_line(projected, characters))
+        # Said once, where it happened. The script carries on — a run is
+        # for reading, and the lines after an ending are still worth
+        # comparing — but reading a transcript without being told where
+        # the scene was over is how a missed ending gets mistaken for one
+        # that never came.
+        if not over and session.ended():
+            over = True
+            print(f"    *** the scene is over here ({session.scene.end_condition}) ***")
         print()
 
     session.close()  # settle the last turn before reading anything back

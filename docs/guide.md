@@ -183,6 +183,15 @@ somebody who does not start in the player's room.
 
 `a conspiracy` stays the other way up: you are the one nobody is telling.
 
+Measured on the same 3B with twelve premises, five meant as jobs: **11 of 12**, about a
+second and a half a call. Every job landed, including *a heist that goes wrong in a hotel
+kitchen*, which before this shape existed was the conspiracy test case. The miss is
+*the ship's crew is planning to leave me behind on the island*: a conspiracy against you,
+which came back `a job` because the word "crew" is what the prompt says jobs have. Two
+rewordings were tried, saying a plan made against you is a conspiracy even when they are a
+crew, once among the definitions and once in the summary line. Neither moved it, so neither
+was kept: a prompt rule that did not measure is not a rule.
+
 **And it can put the secret in a room rather than in somebody.** An item is a letter, a
 receipt, a logbook — something you pick up and read — and it is a second channel for the
 same asymmetry: whoever reads it knows, whoever does not, does not, and the room can see

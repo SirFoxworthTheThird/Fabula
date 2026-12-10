@@ -7,8 +7,11 @@
     Mrs Hale comes into the library to ask whether anybody would like
     tea, and stops just inside the door.
   weight: 0.6
+  # Counted in log positions, so this is two or three of your lines in,
+  # not three: at "> 3" she came through the door the moment you did,
+  # and the ring never had the library to itself.
   trigger:
-    turns_elapsed: "> 3"
+    turns_elapsed: "> 12"
     character_at:
       sol: library
     character_not_at:
