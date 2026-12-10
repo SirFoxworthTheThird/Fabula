@@ -358,6 +358,18 @@ call**: it becomes one room with the two of you in it, which means no facts and 
 no secrets. That is shallow on purpose. Generating a world around somebody else's character
 would put words in their mouth before the player had met them.
 
+And a whole world, as one file: `--share` and `--add-world`, a link under every world on the
+shelf and a picker under the invent box. A `.fabula` is a zip of the YAML and named art and
+never anybody's stories. Opening one is a file off the internet landing on the shelf, so
+`sharing.py` only ever writes names it has checked, counts bytes as it reads them, and puts
+nothing on the shelf that `inspect` has not passed. Two things it taught. **Opening the same
+file twice must not shelve it twice** — that is the `nadia_sokolova` failure again, two
+entries with identical text — so an identical world already there *is* that world, and a
+different one beside it is retitled "(2)". And **art is served from our own origin**, so an
+SVG that arrived in somebody's world could run as the app if opened at its URL; every image
+response now carries a sandboxing CSP. That hole predates sharing (any copied-in world had
+it); sharing is what made it one click away.
+
 **The player can steer.** A standing note — `/steer`, or the button under the composer —
 read by the situation writer and the narrator and by nothing else. The line that matters:
 it never reaches a character's prompt, because a note that steered what Maria *said* would

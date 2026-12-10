@@ -40,16 +40,17 @@ from fabula.wire import (
 CARD_BYTES = 8 * 1024 * 1024
 
 
-async def bounded(request: Request, limit: int) -> bytes:
+async def bounded(request: Request, limit: int, what: str = "a card") -> bytes:
     """The request body, refusing it rather than reading past `limit`."""
+    too_large = f"that file is too large to be {what}"
     declared = request.headers.get("content-length")
     if declared is not None and declared.isdigit() and int(declared) > limit:
-        raise HTTPException(status_code=413, detail="that file is too large to be a card")
+        raise HTTPException(status_code=413, detail=too_large)
     chunks, total = [], 0
     async for chunk in request.stream():
         total += len(chunk)
         if total > limit:
-            raise HTTPException(status_code=413, detail="that file is too large to be a card")
+            raise HTTPException(status_code=413, detail=too_large)
         chunks.append(chunk)
     return b"".join(chunks)
 

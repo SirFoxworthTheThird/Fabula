@@ -22,6 +22,7 @@ Not in CI: it needs a browser binary. Run it after anything that touches
 from __future__ import annotations
 
 import argparse
+import shutil
 import socket
 import sys
 import tempfile
@@ -43,8 +44,14 @@ def _serve(port: int, home: Path, pinned: bool = True, llm=None):
     from fabula.llm import FakeLLM
     from fabula.shelf import SHIPPED
 
+    # A copy of the shelf, not the package's own: a journey that opens a
+    # world file writes to the shelf it is given, and the shipped worlds
+    # are not a scratch directory.
+    shelf = home / "worlds"
+    if not shelf.exists():
+        shutil.copytree(SHIPPED, shelf)
     app = create_app(
-        worlds_root=SHIPPED, llm=(llm or FakeLLM()) if pinned else None,
+        worlds_root=shelf, llm=(llm or FakeLLM()) if pinned else None,
         library_root=home / "stories", settings_path=home / "settings.json",
     )
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
@@ -244,6 +251,35 @@ def walk(out: Path, chromium: str | None = None) -> list[str]:
 
             name = load_world(world).name
             check(name in shelf, f"the shelf lists {name}")
+
+        print("handing a world on")
+        share = page.locator("a.share").first
+        check(share.count() > 0, "a world can be shared from the shelf")
+        if share.count():
+            with page.expect_download() as downloading:
+                share.click()
+            handed = Path(tempfile.mkdtemp()) / downloading.value.suggested_filename
+            downloading.value.save_as(handed)
+            check(handed.suffix == ".fabula", f"as one file ({handed.name})")
+            before = page.locator("section.world").count()
+            page.set_input_files("#world-file", str(handed))
+            try:
+                page.wait_for_function(
+                    "document.getElementById('invent-notice').textContent.includes('shelf')",
+                    timeout=10000,
+                )
+                said = page.locator("#invent-notice").text_content() or ""
+            except Exception:
+                said = ""
+            # It is the same world, so it is the same entry — not a second
+            # one with identical text.
+            check(
+                "already on your shelf" in said
+                and page.locator("section.world").count() == before,
+                "opening a world you already have says so, rather than shelving it twice",
+            )
+            page.screenshot(path=str(out / "1b-shared.png"), full_page=False)
+            page.goto(base, wait_until="networkidle")
 
         print("into a story")
         page.get_by_text("The dinner", exact=True).first.click()

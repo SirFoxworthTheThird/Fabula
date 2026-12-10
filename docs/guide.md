@@ -616,6 +616,47 @@ hoping to find out. So it travels, and the card's `creator_notes` says so. Maria
 carries nothing of his, because a persona that named a fact which is not its own would not
 have passed `inspect` in the first place.
 
+### A whole world, as one file
+
+A card carries one person. What this app has that a card cannot hold is everything around
+them — the rooms, the facts somebody is keeping, the pressures, the scenes and where they
+lead — and the only way to give a friend that used to be telling them which folder to copy.
+
+```
+fabula --share ashgrove                     # writes ./ashgrove.fabula
+fabula --add-world ~/Downloads/ashgrove.fabula
+```
+
+In the browser, **Share this world** under each world on the shelf, and the **Or a world**
+picker under the invent box. `GET /worlds/{world}/file` and `POST /worlds` (the raw file
+as the body) underneath.
+
+A `.fabula` file is a zip of the YAML and the art the world names. **Never your stories**:
+what you played is yours, and a world handed on starts fresh for whoever opens it.
+
+Opening one is taking a file off the internet and putting it on your shelf, so
+`fabula/sharing.py` reads it the way anything from outside is read:
+
+* **Only what a world is made of comes out.** `world.yaml`, `pressures.yaml`, the YAML in
+  `characters/` and `scenes/`, and images — every one written under a name the code has
+  checked, never extracted by its own path. `../`, absolute paths and anything that is not
+  one of those are left in the file.
+* **It is bounded** by what arrives (16 MB) and by what it unpacks to (32 MB), counted as it
+  is read, because a zip header can say anything about the size of what is inside.
+* **Nothing reaches the shelf that `inspect` has not read.** A world that does not load, or
+  loads and cannot be played, is refused and nothing is left behind.
+* **It never lands on top of anything.** A world of the same name already there, exactly as
+  sent, is that world — opening the same file twice does not shelve it twice. A *different*
+  one goes beside it as `ashgrove_2`, titled "Ashgrove (2)", so your edits to yours survive
+  somebody sending you theirs and the shelf can tell them apart.
+* **Its pictures are only pictures.** Art is served from the app's own origin and an SVG
+  can carry script, so every image response says `sandbox` and `default-src 'none'`. Inside
+  the page's `<img>` nothing runs anyway; opened at its own URL, nothing runs as the app.
+
+What none of that can check is the prose. A world is words that reach a model as the story,
+somebody else wrote these ones, and that is equally true of every world on the shelf and
+every card.
+
 ### Telling the director what kind of story this is
 
 Everything a player could type was either a line their character says out loud or a

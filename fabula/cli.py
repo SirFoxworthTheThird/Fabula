@@ -31,6 +31,9 @@ from fabula.cards import as_world as card_world
 from fabula.cards import read as cards_read
 from fabula.models import Character, ProjectedEvent
 from fabula.session import Session
+from fabula.sharing import SUFFIX as SHARED
+from fabula.sharing import NotAWorld, pack, unpack
+from fabula.loader import catalogue
 
 
 def _wrap(text: str, width: int = 76) -> str:
@@ -269,6 +272,14 @@ def main(argv: list[str] | None = None) -> None:
         help="Write everybody in a world out as character cards and stop",
     )
     parser.add_argument(
+        "--share", default=None, metavar="WORLD",
+        help="Write a world out as one .fabula file somebody else can open, and stop",
+    )
+    parser.add_argument(
+        "--add-world", default=None, metavar="FILE",
+        help="Put a .fabula file somebody shared on your shelf, and stop",
+    )
+    parser.add_argument(
         "--open-ended", action="store_true",
         help="Play to stay in the story rather than to finish it: no endings, no scene "
              "seams, and the engine writes what happens next when the world runs out",
@@ -335,6 +346,30 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.cards:
         _export_cards(args, parser)
+        return
+
+    if args.share:
+        where = _world_dir(args.worlds, args.share)
+        try:
+            data = pack(where)
+        except Exception as unreadable:
+            parser.error(f"could not read {args.share}: {unreadable}")
+        # Named after the world, wherever you are standing: this is an
+        # output you asked for by name, not a default somebody else reads.
+        out = Path.cwd() / f"{where.resolve().name}{SHARED}"
+        out.write_bytes(data)
+        print(f"Wrote {out} — hand it to anybody; it has the world in it and none of your stories.")
+        return
+
+    if args.add_world:
+        try:
+            added, already = unpack(Path(args.add_world).read_bytes(), args.worlds)
+        except (OSError, NotAWorld) as refused:
+            parser.error(str(refused))
+        scenes = [s for w in catalogue(args.worlds) if w["id"] == added.name for s in w["scenes"]]
+        opening = next((s["id"] for s in scenes if s["opens"]), scenes[0]["id"] if scenes else "")
+        done = "is already on" if already else "is now on"
+        print(f"{added.name} {done} your shelf. Play it with:  fabula {added.name} {opening}")
         return
 
     if args.card:

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 
 from fabula.art import authored, cover, portrait
 from fabula.cards import NotACard
@@ -20,6 +21,8 @@ from fabula.loader import catalogue, load_characters, load_scene, load_world
 from fabula.player import Player
 from fabula.service import CARD_BYTES, Service, bounded, service
 from fabula.settings import remember_player
+from fabula.sharing import MAX_BYTES as WORLD_BYTES
+from fabula.sharing import SUFFIX, NotAWorld, pack, unpack
 from fabula.wire import NewStory, NewWorld, SceneState, StoryOut
 
 router = APIRouter()
@@ -170,16 +173,24 @@ def shelf(svc: Service = Depends(service)) -> list[dict]:
 #
 # One URL per thing, always answering, so the client never has to know
 # which of the two it is getting.
+# Art is served from the app's own origin, and an SVG is a document that
+# can carry script. Inside an <img> none of it runs; opened at its own
+# URL, it would run as this app, with the stories and the settings in
+# reach. A world can arrive as one file off the internet, so its pictures
+# are pictures and nothing else: no script, nothing fetched, and a
+# sandbox around whatever is left.
+PICTURE_ONLY = {
+    # Long enough that the shelf does not refetch a dozen plates on every
+    # render, short enough that an author who drops a real file in sees
+    # it without explaining the cache to themselves.
+    "Cache-Control": "public, max-age=60",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
 def _art(svg: str) -> Response:
-    return Response(
-        content=svg,
-        media_type="image/svg+xml",
-        # Long enough that the shelf does not refetch a dozen plates
-        # on every render, short enough that an author who drops a
-        # real file in sees it without explaining the cache to
-        # themselves.
-        headers={"Cache-Control": "public, max-age=60"},
-    )
+    return Response(content=svg, media_type="image/svg+xml", headers=PICTURE_ONLY)
 
 
 def _served(world_dir: Path, named: str) -> Response | None:
@@ -187,11 +198,7 @@ def _served(world_dir: Path, named: str) -> Response | None:
     if found is None:
         return None
     path, kind = found
-    return Response(
-        content=path.read_bytes(),
-        media_type=kind,
-        headers={"Cache-Control": "public, max-age=60"},
-    )
+    return Response(content=path.read_bytes(), media_type=kind, headers=PICTURE_ONLY)
 
 
 @router.get("/worlds/{world}/cover", include_in_schema=False)
@@ -247,6 +254,46 @@ def character_card(world: str, character: str, svc: Service = Depends(service)) 
             "Content-Disposition": f'attachment; filename="{person.id}.png"',
         },
     )
+
+
+@router.get("/worlds/{world}/file", include_in_schema=False)
+def world_file(world: str, svc: Service = Depends(service)) -> Response:
+    """The whole world as one file, for somebody else's shelf.
+
+    Its YAML and its art, never its stories: what you played is yours.
+    """
+    world_dir = svc.world_dir(world)
+    try:
+        data = pack(world_dir)
+    except Exception:
+        raise HTTPException(status_code=404, detail=f"no world named {world!r}")
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{world_dir.name}{SUFFIX}"'},
+    )
+
+
+@router.post("/worlds")
+async def add_world(request: Request, svc: Service = Depends(service)) -> dict:
+    """Put a world somebody shared on the shelf, and describe it back.
+
+    The raw body, like a card. What may come out of the file and what
+    has to be true of it before it is offered is `fabula.sharing`; a
+    world that cannot be played is refused rather than shelved.
+    """
+    data = await bounded(request, WORLD_BYTES, what="a world")
+    try:
+        arrived = await run_in_threadpool(unpack, data, svc.worlds_root)
+    except NotAWorld as refused:
+        raise HTTPException(status_code=422, detail=str(refused))
+    for entry in catalogue(svc.worlds_root):
+        if entry["id"] == arrived.world_dir.name:
+            return {**entry, "already": arrived.already}
+    # Unpacked and inspected, and still not listed: not worth keeping.
+    if not arrived.already:
+        shutil.rmtree(arrived.world_dir, ignore_errors=True)
+    raise HTTPException(status_code=422, detail="that world could not be put on the shelf")
 
 
 @router.post("/cards", response_model=SceneState)

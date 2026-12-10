@@ -293,6 +293,8 @@
     cursor: pointer;
   }
   .more:hover { color: var(--ink-dim); }
+  a.share { display: inline-block; text-decoration: none; margin-left: 18px; }
+  .cards + a.share { margin-left: 0; }
 
   /* A saved story: the card is the thing you press, delete is a quiet
      afterthought beside it rather than a second offer. */
@@ -778,6 +780,11 @@
         <input type="file" id="card" accept=".png,.json,image/png,application/json">
         <span class="hint">a character card from Chub, SillyTavern, Risu…</span>
       </div>
+      <div class="field">
+        <label for="world-file">Or a world</label>
+        <input type="file" id="world-file" accept=".fabula,application/zip">
+        <span class="hint">a .fabula file somebody shared with you</span>
+      </div>
       <label class="check">
         <input type="checkbox" id="invent-open-ended">
         <span>Just let it run
@@ -939,6 +946,12 @@ const api = {
     send("/stories", {world, scene, character, open_ended: openEnded}),
   playCard: (file, name) =>
     ask(`/cards?name=${encodeURIComponent(name || "")}`, {
+      method: "POST",
+      headers: {"Content-Type": "application/octet-stream"},
+      body: file,
+    }),
+  addWorld: file =>
+    ask("/worlds", {
       method: "POST",
       headers: {"Content-Type": "application/octet-stream"},
       body: file,
@@ -1603,6 +1616,7 @@ async function showWorlds() {
   for (const world of shelf) {
     const section = document.createElement("section");
     section.className = "world";
+    section.id = `world-${world.id}`;
 
     const plate = document.createElement("div");
     plate.className = "plate";
@@ -1640,6 +1654,15 @@ async function showWorlds() {
       };
       section.appendChild(more);
     }
+
+    // The whole world as one file — its rooms, its people and what they
+    // are keeping, never your stories in it — for somebody else's shelf.
+    const share = document.createElement("a");
+    share.className = "more share";
+    share.href = `/worlds/${encodeURIComponent(world.id)}/file`;
+    share.download = `${world.id}.fabula`;
+    share.textContent = "Share this world";
+    section.appendChild(share);
     list.appendChild(section);
   }
 }
@@ -1938,6 +1961,32 @@ el("card").onchange = async () => {
     notice.classList.add("bad");
   } finally {
     el("card").value = "";
+  }
+};
+
+// A world somebody else made, as one file. It goes on the shelf rather
+// than straight into a story: a world has more than one way in, and who
+// you are in it is chosen there.
+el("world-file").onchange = async () => {
+  const [file] = el("world-file").files;
+  if (!file) return;
+  const notice = el("invent-notice");
+  notice.classList.remove("bad");
+  notice.textContent = `Reading ${file.name}…`;
+  try {
+    const added = await api.addWorld(file);
+    shelf = await api.catalogue();
+    await showWorlds();
+    notice.textContent = added.already
+      ? `${added.title} is already on your shelf.`
+      : `${added.title} is on your shelf.`;
+    const section = el(`world-${added.id}`);
+    if (section) section.scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (failure) {
+    notice.textContent = failure.message;
+    notice.classList.add("bad");
+  } finally {
+    el("world-file").value = "";
   }
 };
 

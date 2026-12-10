@@ -61,7 +61,8 @@ While you play you can:
   narration, never a character's mouth);
 * **play as yourself**, with your own name and a line about how you come across;
 * **play open-ended** instead of to an ending;
-* **import a character card**, or export the cast as cards.
+* **import a character card**, or export the cast as cards;
+* **share a whole world** as one `.fabula` file, and open one somebody sent you.
 
 A story is saved as you play it, one SQLite file per story in `~/.fabula/stories`. Worlds
 are folders of YAML in `~/.fabula/worlds`, and you can open and change them.
