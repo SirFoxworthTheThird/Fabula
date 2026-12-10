@@ -1,0 +1,34 @@
+# You are in on it and she is standing next to you. The ring can only
+# talk where she cannot hear, and every room in the house opens off the
+# one she is in. Over when it reaches her — said in front of her, or
+# said *to* her.
+id: lot_forty
+world: hartwell
+title: Lot forty
+premise: >-
+  You are in the ring, and the woman it is being done to wants you to
+  show her where to sit.
+opening: >-
+  The sale broke for lunch at half past twelve and resumes at two, with
+  lot forty: the Stubbs drawing, the only thing in the house the London
+  trade would drive out for. Sol and Dilys are in the library with the
+  door shut, waiting for you. Mrs Hale has come out of the morning room
+  in her good coat and is standing at the porters' table, turning the
+  pages of the catalogue, and she has just asked you whether the
+  gentlemen in the library will be bidding this afternoon.
+mode: arc
+cast:
+  - wren
+  - sol
+  - dilys
+  - constance
+starting_positions:
+  wren: hall
+  sol: library
+  dilys: library
+  constance: hall
+start_time: 2024-03-14T13:20:00
+end_condition:
+  fact_spoken: the_knockout
+turn_budget: 6
+max_consecutive_agent_turns: 3

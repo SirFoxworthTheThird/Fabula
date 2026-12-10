@@ -706,6 +706,18 @@ class Session:
             open_ended=self.director.open_ended,
         )
 
+    def keeping(self) -> list[str]:
+        """What the player's character is in on, as somebody would say it:
+        the first keyword of each fact they protect. Theirs to know — it is
+        what makes them one of the ring rather than its mark — and nothing
+        anybody else protects is ever in it."""
+        facts = self.world.facts
+        return [
+            facts[fact_id].keywords[0]
+            for fact_id in self.user_character.protects
+            if fact_id in facts and facts[fact_id].keywords
+        ]
+
     def items_here(self) -> list[Item]:
         """What is in this room to be read."""
         return self.world.items_in(self.here())

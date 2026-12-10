@@ -374,6 +374,7 @@ class Service:
             rooms=[Named(id=r.id, name=r.name) for r in session.world.rooms.values()],
             can_discover=session.world.discover_rooms,
             things=[Named(id=i.id, name=i.name) for i in session.items_here()],
+            keeping=session.keeping(),
             story_time=events[-1].story_time if events else session.scene.start_time,
             cast=list(session.scene.cast),
             pending_skip_minutes=session.pending_skip(),

@@ -129,6 +129,8 @@ def run(
     say = world.phrasing.say
     print(f"--- {session.scene.id} ({session.scene.mode}) ---")
     print(say("you_are", name=you.name, room=world.room_name(session.here())))
+    if session.keeping():
+        print(say("keeping", secrets=", ".join(session.keeping())))
     print(say("help") + "\n")
     # Whatever the character has already perceived: the scene's opening
     # line on a new story, and everything they lived through on a resumed
@@ -178,6 +180,8 @@ def _play(session: Session, you: Character, characters, say) -> None:
             session = outcome.went_on
             print(say("you_are", name=session.user_character.name,
                       room=session.world.room_name(session.here())))
+            if session.keeping():
+                print(session.world.phrasing.say("keeping", secrets=", ".join(session.keeping())))
             # The next scene opens with its own line, exactly as the first
             # one did — a seam in the story is still a curtain going up.
             _show(session.perceived_so_far(), session.characters)

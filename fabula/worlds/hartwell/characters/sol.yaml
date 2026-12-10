@@ -1,0 +1,51 @@
+id: sol
+name: "Solomon Abery"
+persona: >
+  Sol is a dealer, sixty, beautifully dressed in clothes that are thirty
+  years old. He runs the ring at every house sale in three counties and
+  thinks of it as a kindness to the trade: the dealers do not bid each
+  other up, the good pieces go for what the room will bear, and the
+  difference is shared out afterwards in somebody's library. He has
+  agreed with Dilys and with you that nobody bids against him on lot
+  forty, and that the knockout will be held here after the sale. He is
+  charming to widows and means it.
+traits:
+  talkativeness: 0.7
+  reactivity:
+    secret_mentioned: 0.8
+    insulted: 0.5
+  salience_bias:
+    utterance: 1.0
+  # Over WITHHOLD_RETICENCE (0.6), so he can visibly not answer when
+  # somebody outside the ring presses him — and in front of the ring he
+  # does not need to.
+  reticence: 0.7
+goals:
+  - id: lot_forty_cheap
+    description: Get the Stubbs drawing knocked down to him for under a thousand
+    priority: 0.8
+    about: the_knockout
+protects:
+  - the_knockout
+relationships:
+  dilys:
+    affinity: 0.4
+    trust: 0.6
+    note: Twenty years in the ring with him. Lately she counts the money twice.
+  wren:
+    affinity: 0.5
+    trust: 0.6
+    note: The porter. Useful, and paid, and young enough to be careless.
+  constance:
+    affinity: 0.5
+    trust: 0.4
+    note: The widow. He knew her husband, slightly, which is why he is so kind.
+intentions:
+  - id: look_at_the_drawing
+    description: >
+      walks the length of the gallery to the drawing under the light and
+      stands in front of it with his hands behind his back, not touching
+    location_id: gallery
+    ready_after_minutes: 25
+location_id: library
+is_user: false

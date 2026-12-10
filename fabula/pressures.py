@@ -74,17 +74,33 @@ def scene_state(
     )
 
 
-def _anyone_heard(event: Event, state: SceneState) -> bool:
-    """Did anyone but the actor perceive this event in full?
+def _anyone_heard(event: Event, state: SceneState, fact: Fact | None = None) -> bool:
+    """Did anyone but the actor — and anyone not already in on it —
+    perceive this event in full?
 
     Full only. The degraded descriptor carries no words — "muffled voices
     from the kitchen" — so someone through a wall did not hear what the
     subject was.
+
+    And, when one of its keepers says it, not one of the others. Three
+    people who share a secret can say it to each other now, so "the fact
+    has been spoken" has to mean what a story means by it: it reached
+    somebody it was being kept from. Said by somebody who is not in on it
+    — the player putting it to them — it already has, and anybody hearing
+    them say it is enough. Before keepers could talk, these were all the
+    same question.
     """
     if state.world is None:
         return True  # no topology to judge with; fall back to the log
+    actor = state.characters.get(event.actor_id) if event.actor_id else None
+    # Narration has nobody saying it, so it is out only when it reaches an
+    # outsider — the same as a keeper saying it. Only somebody who is not
+    # in on it saying it out loud has already let it out.
+    among_keepers = fact is not None and (actor is None or fact.id in actor.protects)
     for character_id, character in state.characters.items():
         if character_id == event.actor_id:
+            continue
+        if among_keepers and fact.id in character.protects:
             continue
         where = location_at_seq(character_id, character.location_id, state.events, event.seq)
         if resolve_perception(event, character_id, where, state.world) == "full":
@@ -110,7 +126,7 @@ def _first_spoken_seq(fact: Fact, state: SceneState) -> int | None:
             # an arc waiting for somebody to say it out loud is still
             # waiting.
             continue
-        if mentions_fact(fact, event.content) and _anyone_heard(event, state):
+        if mentions_fact(fact, event.content) and _anyone_heard(event, state, fact):
             return event.seq
     return None
 

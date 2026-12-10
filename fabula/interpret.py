@@ -281,6 +281,18 @@ def _numbered(answer: str, count: int, perceived: list[str] = ()) -> list[str]:
         said = _words(_LEAD.sub("", text, count=1))
         return bool(said) and said in echoes
 
+    def unechoed(text: str) -> str:
+        # "-1 <the moment, copied> Maria now thinks…": the numbering and a
+        # copied moment opening the line are not part of the reading.
+        text = _LEAD.sub("", text, count=1)
+        for line in perceived:
+            words = re.findall(r"\w+", line)
+            if words:
+                copied = re.match(r"\W*" + r"\W+".join(map(re.escape, words)) + r"\W*", text, re.IGNORECASE)
+                if copied and copied.end() < len(text):
+                    return text[copied.end():]
+        return text
+
     kept = []
     for line in answer.splitlines():
         alone = _ALONE.match(line)
@@ -298,10 +310,10 @@ def _numbered(answer: str, count: int, perceived: list[str] = ()) -> list[str]:
         # A copied line can also ride along inside the reading itself, as
         # "Maria thinks … - Nobody touched it.", or open it, as "- 1 Maria".
         text = " - ".join(part for part in re.split(r"\s+-\s+", text) if not echo(part))
-        text = _made_of(_LEAD.sub("", text, count=1))
+        text = _made_of(unechoed(text))
         if sum(c.isalpha() for c in text) >= 3 and not echo(text):
             found[int(here.group(1) or here.group(2))] = text
-    written = [_made_of(line) for line in answer.splitlines() if line.strip()]
+    written = [_made_of(unechoed(line)) for line in answer.splitlines() if line.strip()]
     if not found:
         # A small model asked for numbered lines does not always number
         # them. One line per moment is taken in order; a single sentence

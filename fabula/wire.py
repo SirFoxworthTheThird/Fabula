@@ -69,6 +69,9 @@ class SceneState(BaseModel):
     # with the room state would have been handed it before anybody read
     # anything.
     things: list[Named] = Field(default_factory=list)
+    # What the player's own character is in on, by its first keyword. Only
+    # ever theirs: a secret somebody else protects is never in this list.
+    keeping: list[str] = Field(default_factory=list)
     story_time: datetime
     cast: list[str]
     pending_skip_minutes: int | None

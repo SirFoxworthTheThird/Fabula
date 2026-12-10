@@ -1,0 +1,52 @@
+# A sale has a clock and it is a bell. Everything here is the afternoon
+# getting closer to two o'clock, or the house reminding the ring that
+# its doors open onto each other.
+
+- id: she_comes_through
+  intent: >
+    Mrs Hale comes into the library to ask whether anybody would like
+    tea, and stops just inside the door.
+  weight: 0.6
+  trigger:
+    turns_elapsed: "> 3"
+    character_at:
+      sol: library
+    character_not_at:
+      constance: library
+  effect:
+    kind: arrival
+    actor: constance
+    location: library
+    audibility: adjacent
+  cooldown_turns: 10
+  max_fires: 2
+
+- id: the_handbell
+  intent: >
+    Somebody from Pruett's walks through the hall ringing a brass
+    handbell for the sale: a quarter of an hour.
+  weight: 0.45
+  trigger:
+    turns_elapsed: "> 6"
+  effect:
+    kind: narration
+    location: hall
+    audibility: building
+  cooldown_turns: 8
+  max_fires: 2
+
+- id: the_london_car
+  intent: >
+    A long grey car comes up the drive and parks on the grass by the
+    library window, and the man who gets out of it has a catalogue
+    already folded open.
+  weight: 0.5
+  trigger:
+    fact_unspoken: the_knockout
+    for_turns: "> 5"
+  effect:
+    kind: narration
+    location: library
+    audibility: room
+  cooldown_turns: 20
+  max_fires: 1

@@ -43,6 +43,7 @@ from fabula.llm import FakeLLM, LLMClient
 # (module path, attribute, what it means when it produces something)
 WATCHED: tuple[tuple[str, str, str], ...] = (
     ("fabula.bidding", "withholding_bid", "somebody deflects a direct question"),
+    ("fabula.bidding", "among_keepers", "pressed by one of their own, with nobody else listening"),
     ("fabula.director", "invents_a_fact", "a line named a fact it should not have"),
     ("fabula.director", "close_reached_goals", "a goal closed"),
     ("fabula.session", "discover", "a room nobody wrote"),

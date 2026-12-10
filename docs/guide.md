@@ -144,6 +144,7 @@ what the room is circling, who is holding it, and what the two scenes after it a
 | | what is being held | who holds it | and then |
 |---|---|---|---|
 | **a secret** | something somebody did and never said | one of them | the morning after it was said |
+| **a job** | a plan you are part of, with a time on it | all of you but one | they found out with you there, or without you |
 | **a conspiracy** | a plan, already made, with a time on it | all of them but you | they went through with it, or did not |
 | **a wanting** | something somebody has wanted to say *to you* | one of them | it was heard, or it was not |
 | **a danger** | something wrong with the place, that will not wait | the one who knows | it was in time, or it was not |
@@ -169,12 +170,18 @@ on it: every shape compiles to the same YAML, so an unrecognised one falls back 
 first rather than losing the world. Which shape it chose is reported, because a heist that
 came out a confession is the failure nothing else reports.
 
-**All four are one-to-many, and that is the engine's grain rather than a preference.**
-Withholding is not audience-aware: somebody pressed on a fact they protect deflects
-*whoever asked*. So a secret is kept from the room, never from one person in it — which
-means the player is always the one it is being kept from, and "you are on the crew" is a
-shape this engine cannot play. `a conspiracy` is the version it can: you are the one
-nobody is telling, and there are three of them.
+**Four of them are one-to-many, and for a long time all of them had to be.** Withholding
+was not audience-aware: somebody pressed on a fact they protect deflected *whoever asked*.
+So a secret was kept from the room, never from one person in it, the player was always the
+one it was being kept from, and "you are on the crew" was a shape this engine could not
+play. It can now — a secret is kept from whoever is not in on it (see *Who is in on it*,
+below) — and **a job** is that shape: you and two others protect the same fact, the fourth
+person in the room is the one it is being done to, and the scene is over when they find out.
+The topology is made true in code exactly as a conspiracy's is: everybody but one, the
+player among them, and the one left out is whoever the model left out or, failing that,
+somebody who does not start in the player's room.
+
+`a conspiracy` stays the other way up: you are the one nobody is telling.
 
 **And it can put the secret in a room rather than in somebody.** An item is a letter, a
 receipt, a logbook — something you pick up and read — and it is a second channel for the
@@ -488,6 +495,37 @@ The small model is sloppy around it — a line about the kitchen being a mess th
 nothing, an "as you suggested" nobody suggested — but that is the 3B, not the mechanism.
 What was being tested is whether an off-screen action becomes something a character
 carries, and it does: it is in her beliefs before you walk in, and in her mouth after.
+
+### Who is in on it
+
+A secret is kept from whoever is not in on it — not from the room. Characters who protect
+the same fact are in on it together and know it; that is an authoring convention every
+shipped world keeps, and the generator keeps it by construction. So:
+
+* Pressed on it by one of their own, with nobody else listening, a keeper does not
+  deflect. With somebody who is not in on it in earshot, they do, whoever asked.
+* A keeper may say it out loud when only keepers can hear. The guard that stops a
+  character giving a secret away only fires when somebody outside could hear the words.
+* A keeper's prompt says who else is in on it, and who in the room is not.
+* "The fact has been spoken" — what ends a scene, and what `fact_unspoken` waits on —
+  means it reached somebody it was kept from. Said by a keeper, or in narration, a hearer
+  has to be an outsider. Said by an outsider, such as a player putting it to them, it is
+  already out.
+
+The player's character can protect a fact too, which is what puts you on the crew. The
+header says what you are keeping, and so does the terminal when a story opens:
+
+```
+You are Wren Tolley, in the hall.
+You are keeping: the knockout.
+```
+
+Only ever your own: a secret somebody else protects is never in that list.
+
+`hartwell` is the world written for it. You are in a bidding ring at a country-house sale,
+with two dealers who can talk about the knockout in the library and change the subject
+when the door opens — and the widow it is being done to is standing next to you in the
+hall, with a reserve of her own that nobody in the ring knows about.
 
 ### Taking it back
 

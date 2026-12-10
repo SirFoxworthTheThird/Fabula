@@ -348,6 +348,26 @@ def walk(out: Path, chromium: str | None = None) -> list[str]:
             )
         page.screenshot(path=str(out / "7-elsewhere.png"), full_page=True)
 
+        print("one of the people keeping it")
+        page.goto(base, wait_until="networkidle")
+        page.get_by_text("Lot forty", exact=True).first.click()
+        page.get_by_role("button", name="Begin").click()
+        page.wait_for_selector("#say", state="visible", timeout=15000)
+        keeping = page.locator("#keeping")
+        check(
+            keeping.is_visible() and "the knockout" in (keeping.text_content() or ""),
+            "the header says what you are keeping",
+        )
+        page.screenshot(path=str(out / "8-keeping.png"), full_page=False)
+        page.goto(base, wait_until="networkidle")
+        page.get_by_text("The four o'clock", exact=True).first.click()
+        page.get_by_role("button", name="Begin").click()
+        page.wait_for_selector("#say", state="visible", timeout=15000)
+        check(
+            not page.locator("#keeping").is_visible(),
+            "and says nothing when the secret is being kept from you",
+        )
+
         browser.close()
     server.should_exit = True
     return failed

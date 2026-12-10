@@ -64,6 +64,7 @@ phrasing:
   client:
     you_are: "És a {name}, n{room}."
     now_in: "Estás n{room}."
+    keeping: "Estás a guardar: {secrets}."
     no_such_room: "Não há nenhum sítio chamado {room}."
     no_answer: "Ninguém responde."
     comes_in: "{name} entra."

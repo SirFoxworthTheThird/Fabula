@@ -43,6 +43,10 @@ more now sit beside them, hand-written in the two shapes the shelf had never had
 * **`nightfreight`** — a job. A bonded warehouse at three in the morning, and three of the
   four people in it have already agreed what goes out on the four o'clock. The room is
   keeping something from *you*, which is the asymmetry the other way up.
+* **`hartwell`** — a job from inside. You are in a bidding ring at a country-house sale and
+  the widow it is being done to wants you to show her where to sit. The ring can talk in the
+  library and has to change the subject when the door opens — which needed withholding to
+  know who was listening.
 * **`stillwater`** — a danger. A reservoir above a village on a wet night, and the
   resident engineer has not filed the report on what the gallery is doing. What is wrong
   is a *place*, and you have to walk down eighty steps to it.
@@ -213,7 +217,7 @@ the two situations in words and writes the prose — which is the one place the 
 pays a *story* back rather than only a projection.
 
 ~~And only ever the one shape of story.~~ The premise is now asked what kind it is, from a
-closed list — **a secret**, **a conspiracy**, **a wanting**, **a danger** — and the answer
+closed list — **a secret**, **a conspiracy**, **a job**, **a wanting**, **a danger** — and the answer
 changes what the room is circling, who is holding it, and what the two scenes after it are.
 It is a brief and nothing branches on it: every shape compiles to the same YAML, which is
 why an unrecognised one falls back rather than losing the world. Measured on the 3B: 10 of
@@ -228,13 +232,29 @@ claim gets a structural guarantee.* If a shape says everybody is in on it, hand 
 fact in code. Anything you can only ask a prompt for, a small model will eventually not
 do.
 
-The constraint that shaped the list is worth carrying: **withholding is not
-audience-aware.** Somebody pressed on a fact they protect deflects whoever asked, so a
-secret is kept from *the room*, never from one person in it. Which means the player is
-always the one it is being kept from, and "you are on the crew" is a story this engine
-cannot tell. `a conspiracy` is the version it can — you are the one nobody is telling.
-Making it tell the other one would mean audience-aware protection, which is a real feature
-and not a prompt.
+The constraint that shaped the list was that **withholding was not audience-aware.**
+Somebody pressed on a fact they protect deflected whoever asked, so a secret was kept from
+*the room*, never from one person in it, the player was always the one it was being kept
+from, and "you are on the crew" was a story this engine could not tell. It can now. **A
+secret is kept from whoever is not in on it**, and in on it means protecting the same fact
+(`memory.among_keepers`) — an authoring convention every shipped world keeps, that people
+who share a secret know they share it. Three places changed and they have to move
+together: the withholding bid (pressed by one of your own with nobody else listening is not
+being pressed), the `_gives_away` guard (a keeper may name it when only keepers can hear),
+and the keeper's own prompt (who else is in on it, and who in the room is not). The
+player's character may protect a fact too, which is what makes them one of the ring, and the header says what they are keeping.
+Generated worlds got it the same day as **a job** — everybody but one in on it, the player
+among them, made true in code rather than asked for, for the same reason the conspiracy's
+topology is.
+
+The fourth place was the one that would have been a regression: **"the fact has been
+spoken" now means it reached somebody it was kept from.** Said by a keeper, a hearer has to
+be an outsider; said by an outsider — the player putting it to them — it is already out.
+Before keepers could talk, those were all the same question; after, nightfreight's crew
+talking in the cage with nobody else there would have ended your night. `hartwell` is the
+world written for it: you are in a bidding ring with two dealers, and the widow it is being
+done to is standing next to you when it opens — with a reserve of her own that nobody in
+the ring knows about, because a con where the mark is only ever a mark has one side.
 
 ~~And no goals.~~ ~~And no items.~~ Both done, and both free: they come back from the
 complications call that was already being made. A generated world can now put a secret in

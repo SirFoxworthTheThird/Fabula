@@ -1,0 +1,83 @@
+# The job from inside. `nightfreight` is three people keeping something
+# from you; this is you and two others keeping something from the one
+# person it is being done to — and she is the one standing next to you
+# when it opens. A secret is kept from whoever is not in on it, so the
+# ring can talk plainly in the library and has to change the subject the
+# moment the door opens. That is the whole engine of a con, and it needed
+# withholding to know who was listening.
+#
+# She has something of her own, which nobody in the ring knows. A con
+# where the mark is only ever a mark is a story with one side.
+id: hartwell
+title: The Hartwell sale
+blurb: >-
+  A country-house sale in the rain, and you are in the ring. The widow
+  selling everything has asked you to show her where to sit.
+language: en
+
+rooms:
+  hall:
+    name: the hall
+    description: >
+      Flagstones, a cold grate, and the porters' table under the stairs
+      with the catalogues in a damp stack and the commission book open
+      beside them. Umbrellas in the elephant's foot. Every door in the
+      house opens off it.
+    adjacent:
+      gallery: adjacent
+      library: adjacent
+      morning_room: adjacent
+  gallery:
+    name: the long gallery
+    description: >
+      The saleroom: forty rows of hired chairs facing a rostrum built out
+      of two tea chests and a cloth. The lots stand on easels down both
+      walls with their numbers pinned on, and the best of them is at the
+      far end on its own, under the one good light.
+    adjacent:
+      hall: adjacent
+      library: adjacent
+  library:
+    name: the library
+    description: >
+      Shelves sold by the yard and already tied up in string. Two leather
+      chairs nobody has bid on, a drinks tray the family left out, and a
+      window onto the drive where the cars are parked on the grass.
+    adjacent:
+      hall: adjacent
+      gallery: adjacent
+  morning_room:
+    name: the morning room
+    description: >
+      The one room the sale has not reached: a sofa, a fire that is lit,
+      photographs face down on the bureau so the viewers would not look
+      at them, and a cup of tea going cold.
+    adjacent:
+      hall: adjacent
+
+facts:
+  # What the three of you have agreed. Keywords are what somebody would
+  # say out loud — not "ring", which in a house sale is also a lot.
+  the_knockout:
+    keywords:
+      - the knockout
+      - a bidding ring
+      - agreed not to bid
+      - share it out after
+  # What she has done about it, and has told nobody but the auctioneer.
+  the_reserve:
+    keywords:
+      - the reserve
+      - a reserve on it
+
+items:
+  the_commission_book:
+    name: the commission book on the porters' table
+    location_id: hall
+    reveals: the_reserve
+    text: >
+      Absentee bids in the auctioneer's clerk's hand, lot by lot. Most
+      pages are empty. Against lot forty, in different ink and initialled
+      C.H.: "Not to be sold below the reserve. Reserve as agreed with Mr
+      Pruett — not to be disclosed." The figure has been left blank on
+      purpose.

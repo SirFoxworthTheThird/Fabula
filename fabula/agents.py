@@ -5,7 +5,7 @@ from __future__ import annotations
 import unicodedata
 
 from fabula.llm import LLMClient
-from fabula.memory import ContextBuilder, co_present
+from fabula.memory import ContextBuilder, co_present, keepers_of
 from fabula.models import Character, Event
 from fabula.persistence import wants
 from fabula.world import write_in
@@ -58,25 +58,48 @@ def _guarded_subjects(
     that hold regardless of model are mechanical: the withholding bid,
     the presence line, and the narrator's refusal to bid.
     """
-    subjects = [
-        contexts.world.facts[fact_id].keywords[0]
+    guarded = [
+        fact_id
         for fact_id in character.protects
         if fact_id in contexts.world.facts and contexts.world.facts[fact_id].keywords
     ]
-    if not subjects:
+    if not guarded:
         return ""
+    present = co_present(character, contexts.characters, events)
+    lines = []
+    for fact_id in guarded:
+        subject = contexts.world.facts[fact_id].keywords[0]
+        # Who else is in on it, by name — they know each other, which is
+        # what being in on something together means (`among_keepers`).
+        # The player among them by the name the player chose.
+        allies = sorted(
+            other.name for other in keepers_of(fact_id, contexts.characters)
+            if other.id != character.id
+        )
+        outsiders = sorted(other.name for other in present if fact_id not in other.protects)
+        line = f"You guard this and do not raise it lightly: {subject}."
+        if allies:
+            line += f" {_listed(allies)} {'is' if len(allies) == 1 else 'are'} in on it with you."
+        if not present:
+            line += " There is no one else here."
+        elif not outsiders:
+            line += (
+                " Everyone here is in on it, so among yourselves you can speak of it plainly"
+                " — but not where anyone else could hear."
+            )
+        else:
+            line += (
+                f" In the room with you: {_listed(sorted(o.name for o in present))}."
+                f" {_listed(outsiders)} {'is' if len(outsiders) == 1 else 'are'} not in on it."
+                " Weigh who can hear you before you speak of it. If somebody who is not in on"
+                " it brings it up, you turn the conversation rather than answer."
+            )
+        lines.append(line)
+    return "\n" + "\n".join(lines)
 
-    company = sorted(other.name for other in co_present(character, contexts.characters, events))
-    who = (
-        f" In the room with you: {', '.join(company)}. Weigh who can hear you before you "
-        "speak of it."
-        if company
-        else " There is no one else here."
-    )
-    return (
-        f"\nYou guard this and do not raise it lightly: {', '.join(subjects)}.{who} "
-        "If someone else brings it up, you turn the conversation rather than answer."
-    )
+
+def _listed(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 def _system_prompt(

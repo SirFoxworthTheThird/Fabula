@@ -1,0 +1,20 @@
+id: wren
+name: "Wren Tolley"
+persona: >
+  Wren is a porter for Pruett's, the auctioneers, and has done house sales
+  for six years: carrying, lotting, holding up the small things so the
+  back row can see them. Sol pays forty pounds a sale to know which lots
+  the room is soft on. Today it is more than forty pounds, because today
+  is the Stubbs drawing.
+traits:
+  talkativeness: 0.5
+  reactivity: {}
+  salience_bias: {}
+  reticence: 0.5
+goals: []
+# You are in on it. That is the story: the secret is not kept from you,
+# it is kept by you.
+protects:
+  - the_knockout
+location_id: hall
+is_user: true

@@ -1,9 +1,9 @@
 # A job, which is the shape none of the other worlds have. Everywhere
 # else one person is holding something back from the room; here the room
-# is holding it back from *you*. Same machinery, the other way up:
-# withholding is not audience-aware, so a secret is kept from whoever
-# asks — which means the player is always the one nobody is telling, and
-# three people deflecting the same question is what a conspiracy is.
+# is holding it back from *you*. Same machinery, the other way up: three
+# people deflecting the same question is what a conspiracy is, and they
+# can only talk about it where you cannot hear. `hartwell` is the same
+# shape from inside — you are one of the people keeping it.
 id: nightfreight
 title: Night freight
 blurb: >-
