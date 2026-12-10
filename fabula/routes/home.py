@@ -1,0 +1,86 @@
+"""The client page, and which model answers."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import HTMLResponse
+
+from fabula.service import Service, service
+from fabula.settings import Settings, describe
+from fabula.wire import NewSettings
+
+router = APIRouter()
+
+# One directory up from here: the client lives beside the engine, not
+# beside the routes.
+CLIENT = Path(__file__).resolve().parent.parent / "web" / "index.html"
+
+
+@router.get("/", response_class=HTMLResponse, include_in_schema=False)
+def client() -> str:
+    """The POV client (spec §12, M7). It renders what the character
+    perceived — it has no access to the world log to render instead."""
+    if not CLIENT.is_file():
+        raise HTTPException(status_code=404, detail="client not installed")
+    return CLIENT.read_text(encoding="utf-8")
+
+
+@router.get("/settings")
+def read_settings(svc: Service = Depends(service)) -> dict:
+    """What a story started now would run on, and what the
+    environment can and cannot reach. Never a credential: the keys
+    this reports are names, and their values are not read here."""
+    return dict(describe(svc.settings), pinned=svc.pinned)
+
+
+@router.put("/settings")
+def write_settings(body: NewSettings, svc: Service = Depends(service)) -> dict:
+    """Change it, for the stories opened from now on and for the ones
+    already open.
+
+    A model the environment cannot reach is refused rather than
+    saved: accepting it would mean every story from here on failing
+    at its first turn, several clicks away from the screen that
+    caused it.
+    """
+    if svc.pinned:
+        raise HTTPException(
+            status_code=409,
+            detail="the model was set on the command line for this run; "
+                   "restart without --model to choose it here",
+        )
+    wanted = Settings(
+        model=body.model.strip(),
+        api_base=body.api_base.strip(),
+        fast_model=body.fast_model.strip(),
+        fast_api_base=body.fast_api_base.strip(),
+        player_name=body.player_name.strip(),
+        player_look=body.player_look.strip(),
+        interpret=body.interpret,
+        direct=body.direct,
+        workers=max(1, min(body.workers, 32)),
+    )
+    unreachable = wanted.unreachable()
+    if unreachable:
+        raise HTTPException(status_code=400, detail=unreachable)
+
+    settings = svc.settings
+    settings.model = wanted.model
+    settings.api_base = wanted.api_base
+    settings.fast_model = wanted.fast_model
+    settings.fast_api_base = wanted.fast_api_base
+    settings.player_name = wanted.player_name
+    settings.player_look = wanted.player_look
+    settings.interpret = wanted.interpret
+    settings.direct = wanted.direct
+    settings.workers = wanted.workers
+    settings.save(svc.settings_file)
+    # A story already open changes model too. Nothing about it moves:
+    # the log, the beliefs and the trust are the engine's; the model
+    # is only who gets asked next.
+    for entry in svc.live.values():
+        entry.session.use(
+            settings.client(), settings.workers, settings.interpret, settings.direct
+        )
+    return dict(describe(settings), pinned=svc.pinned)
