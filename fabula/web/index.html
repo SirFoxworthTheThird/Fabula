@@ -466,6 +466,10 @@
     transition: opacity .12s, color .12s, border-color .12s;
   }
   .line:hover .undo, .line .undo:focus { opacity: 1; }
+  /* Lines now arrive while the turn that wrote them is still running, and
+     taking the scene back to one of them would wait for the turn and then
+     pull the transcript out from under it. Not until the room is done. */
+  body.busy .line .undo { display: none; }
   .line .undo:hover { color: var(--ink); border-color: var(--accent-dim); }
   @keyframes settle {
     from { opacity: 0; transform: translateY(4px); }
@@ -1014,6 +1018,7 @@ function note(text, bad) {
 // does, and it should be the room rather than a spinner in a corner.
 function setBusy(busy) {
   for (const node of document.querySelectorAll("footer button, #say")) node.disabled = busy;
+  document.body.classList.toggle("busy", busy);
   if (busy) thinking();
   else {
     settled();

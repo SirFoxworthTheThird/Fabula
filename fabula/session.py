@@ -46,6 +46,8 @@ class Session:
         self.store = store
         self.director = director
         self.user_character = user_character
+        # Handed each perceived event as it happens; see `follow`.
+        self._following = None
         # Where everyone's trust stood when this scene opened. Never
         # returned by any method here — `fabula.reveal` reads it to show
         # what the evening did to people, which is the one place the
@@ -521,6 +523,39 @@ class Session:
         if inner is None:
             return
         self.use(Watched(inner, watching) if watching else inner)
+
+    def follow(self, perceived) -> None:
+        """Be handed each thing this character perceives, as it happens.
+
+        A turn used to reach the player whole, at the end: the first
+        answer existed a third of the way in and sat unseen while
+        everybody else had their go, the room filed its memories and the
+        clock moved elsewhere. Measured across four worlds at 300 ms a
+        call, the first line existed at 0.5s and was shown at 1.6s.
+
+        This is not token streaming, and the difference is the whole
+        point (`fabula.llm.Watched` says why that one is closed). An
+        event is in the log only once every check on it has passed — the
+        secret-keeping guard, the invented-fact guard, the repeat guard —
+        so what is handed over here is exactly what the turn would have
+        returned, earlier. The one thing that can still undo it is the
+        turn failing, and a failed take is rolled back whole; whoever is
+        showing these has to say so, the way a retake already does.
+
+        Through the same projection as everything else, one event at a
+        time, so what arrives here is what `perceived_so_far` would say.
+        """
+        self._following = perceived
+        self.store.on_append = self._appended if perceived else None
+
+    def _appended(self, event: Event) -> None:
+        following = self._following
+        # The store outlives a scene — the next one is the same file — so
+        # an event for another scene is not this session's to report.
+        if following is None or event.scene_id != self.scene.id:
+            return
+        for projected in self.pov([event]):
+            following(projected)
 
     def can_regenerate(self) -> bool:
         return self._last_take is not None

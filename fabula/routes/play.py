@@ -140,9 +140,19 @@ async def regenerate(session_id: str, svc: Service = Depends(service)) -> list[S
     entry = svc.get_live(session_id)
     if not entry.session.can_regenerate():
         raise HTTPException(status_code=409, detail="nothing has been played yet")
-    perceived = await run_in_threadpool(lambda s: s.regenerate(), entry.session)
+    # The retake reuses the discarded take's sequence numbers, so the
+    # client has to drop the old lines before the new ones start arriving
+    # rather than after — or it would take each new line for one it has
+    # already shown.
+    from_seq = entry.session.turn_started_at
+    entry.publish([Retake(from_seq=from_seq)])
+    try:
+        perceived = await run_in_threadpool(lambda s: s.regenerate(), entry.session)
+    except BaseException:
+        entry.withdraw(from_seq)
+        raise
     events = to_stream_events(entry.session, perceived)
-    entry.publish([Retake(from_seq=entry.session.turn_started_at), *events])
+    entry.finish(events)
     return events
 
 

@@ -115,6 +115,21 @@ itself afterwards on the stream. The same click, 0.14s. The rule that generalise
 the player spends *inside* the story, watching it happen, is not the same wait as one they
 spend in front of a button, even when the clock says it is. Look for the others.
 
+The next one was inside every turn. A turn reached the screen whole, when it was over: the
+first answer existed after one round of bids and one line, then sat unseen while everybody
+else had their go, the room filed what it made of it all and the clock moved elsewhere.
+Measured over sixteen lines in four worlds at 300 ms a call, the first line existed at 0.5s
+and was shown at 1.6s. Now each event goes out on the stream the moment it is in the log
+(`Session.follow`, `LiveSession.early`), so it is shown at 0.5s. This is **not** token
+streaming: an event is only in the log once every check on it has passed, so what goes out
+early is exactly what the turn would have returned, sooner. What can still undo it is the
+turn failing, and a failed take sends a retake frame for what it showed. Two things to
+keep: a retake (`/again`) reuses the discarded take's sequence numbers, so its retake frame
+has to go out *before* the new lines rather than after or the client drops them as
+duplicates; and a line on screen mid-turn must not offer "take back to here" until the
+room is done. The terminal still prints a turn whole, because it cannot unprint a take
+that fails halfway.
+
 ~~The next thing available here is deferring the readings to the end of a turn.~~ Done,
 and it was the biggest single cost in the engine. A reading used to be one call per
 remembered moment per character, issued after every event, so a turn with four events
@@ -327,7 +342,9 @@ written and before it becomes an event — the secret-keeping guard, `invents_a_
 `_plays_the_player`, the repeat guard — so streaming would put words on screen ahead of the
 checks, and retracting them afterwards tells the player anyway. A guard you can read around
 is not a guard. What ships instead is `Watched`: the wire carries a key and a job, never
-content, and the player sees the room take its turn one agent at a time. Do not "improve"
+content, and the player sees the room take its turn one agent at a time — each line arriving
+the moment it has passed its checks and become an event, which is the granularity the guards
+allow. Do not "improve"
 this into token streaming without first moving those checks somewhere they can run before
 the words are shown.
 
