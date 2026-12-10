@@ -22,7 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from fabula.library import Library
 from fabula.llm import LLMClient, ModelUnavailable
 from fabula.session import Session
-from fabula.settings import Settings
+from fabula.settings import Settings, keys_present
 from fabula.wire import (
     Named,
     Retake,
@@ -158,7 +158,20 @@ class Service:
     # --- sessions ------------------------------------------------------
 
     def opening(self) -> dict:
-        """What to open the next story with."""
+        """What to open the next story with.
+
+        Refused while nothing would answer but the placeholder. It used
+        to open anyway, on text like "(a pause) [gen:8334793e]" in every
+        mouth — which was the first thing a new player saw, and reads as
+        a broken app rather than as a missing setting. The shelf says
+        what to choose instead; the placeholder stays for the tests and
+        for a model pinned on the command line, which is a choice.
+        """
+        if not self.pinned and not self.settings.model and not keys_present():
+            raise HTTPException(
+                status_code=409,
+                detail="choose a model first — nothing would answer but placeholder text",
+            )
         return {
             "llm": self.llm if self.pinned else self.settings.client(),
             "workers": self.workers if self.workers is not None else self.settings.workers,

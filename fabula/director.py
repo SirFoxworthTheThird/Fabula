@@ -35,11 +35,7 @@ from fabula.db import EventStore
 from fabula.discovery import invents_a_fact
 from fabula.loader import Scene
 from fabula.memory import ContextBuilder, form_belief, location_at_seq, record_rehearsals
-from fabula.interpret import (
-    INTERPRETATION_WINDOW,
-    keep_interpretation,
-    propose_interpretation,
-)
+from fabula.interpret import INTERPRETATION_WINDOW, keep_interpretation, read_moments
 from fabula.persistence import (
     begin_scene,
     close_reached_goals,
@@ -211,6 +207,8 @@ class Director:
         # per moment, and it dominates the bill for a scene. Turning it
         # off costs the annotations and nothing that was provable.
         self.interpret_beliefs = interpret_beliefs
+        # Moments kept this turn and not yet read: (who, their run-up).
+        self._unread: list[tuple[Character, list[ProjectedEvent]]] = []
         # Reading a line for what it reports costs a model call, but only
         # for a line that names one of the world's facts — almost none do.
         self.classify_reports = classify_reports
@@ -1378,6 +1376,44 @@ class Director:
         begin_scene(self.store, self.characters)
         return character
 
+    def read_back(self) -> None:
+        """Ask what everybody made of the moments they kept this turn.
+
+        One call per character who kept anything, all of them at once —
+        no character's reading can see another's — and then the writing,
+        back on this thread and in cast order, so a parallel turn leaves
+        the store exactly as a sequential one would. Called when a turn
+        ends; a turn with nothing kept costs nothing here.
+        """
+        if not self._unread:
+            return
+        unread, self._unread = self._unread, []
+        by_character: dict[str, tuple[Character, list[list[ProjectedEvent]]]] = {}
+        for character, window in unread:
+            by_character.setdefault(character.id, (character, []))[1].append(window)
+        asked = list(by_character.values())
+        readings = in_parallel(
+            [
+                lambda character=character, windows=windows: read_moments(
+                    character, windows, self.world, self.store, self.llm
+                )
+                for character, windows in asked
+            ],
+            self.workers,
+        )
+        for (character, windows), read in zip(asked, readings):
+            for window, reading in zip(windows, read):
+                # Including a refusal, so a bad reading is not paid for twice.
+                keep_interpretation(self.store, character, window, reading)
+                if reading:
+                    self.store.set_belief_interpretation(
+                        character.id, window[-1].event.id, reading
+                    )
+
+    def forget_unread(self) -> None:
+        """A turn thrown away takes its moments with it."""
+        self._unread = []
+
     def _absorb(self) -> None:
         """After each append, let every character take in what they just
         perceived: rehearse the earlier moments this one re-mentions,
@@ -1414,49 +1450,28 @@ class Director:
                 (character, projected, form_belief(character, projected[-1]))
             )
 
-        def reading_for(
-            character: Character, projected: list[ProjectedEvent], belief: Belief | None
-        ) -> Callable[[], str | None]:
-            """What this character privately made of it — or None for a
-            moment nobody is going to be asked to read."""
-            # Not for the player. Nothing reads their memory back into a
-            # prompt — they are holding it — so writing down what they
-            # privately think would be the engine deciding their inner
-            # life, and paying a model call to do it.
-            reader = None if character.is_user or not self.interpret_beliefs else self.llm
-            # And never for a moment about to be discarded: paying to
-            # read something below the memory floor is money spent on
-            # the weather.
-            if reader is None or not worth_keeping(belief):
-                return lambda: None
-            # The run-up is what makes the moment readable: "he said
-            # nothing" means one thing after small talk and another after
-            # being asked where the music box went. Their perceived lines
-            # only, so the reading cannot see further than they did.
-            window = projected[-INTERPRETATION_WINDOW:]
-            return lambda: propose_interpretation(
-                character, window, self.world, self.store, reader
-            )
-
-        # One private reading each, and no character's reading can see
-        # another's, so they go out together rather than one after the
-        # next — this is the loop that costs a call per remembered moment
-        # per character, and it was the whole cast waiting in a queue.
-        readings = in_parallel(
-            [reading_for(*entry) for entry in taking_in], self.workers
-        )
-
-        # Then the writing, back on this thread and in cast order: a turn
-        # stays one unit of work, and a parallel turn leaves the store in
-        # exactly the state a sequential one would.
-        for (character, projected, belief), reading in zip(taking_in, readings):
-            if reading is not None:
-                keep_interpretation(
-                    self.store, character, projected[-INTERPRETATION_WINDOW:], reading
-                )
-            encode_belief(
-                self.store, character, belief, interpret=lambda kept=reading: kept or ""
-            )
+        # What each of them made of it is asked for at the end of the
+        # turn, once per character (`read_back`), rather than here, once
+        # per moment: it was more than half of everything a turn cost, and
+        # nothing inside the turn reads a reading back. The belief itself
+        # is stored now, so everything that does read within the turn —
+        # rehearsal, retrieval, the guard on a reading — sees it as before.
+        for character, projected, belief in taking_in:
+            if (
+                not character.is_user
+                and self.interpret_beliefs
+                and self.llm is not None
+                and worth_keeping(belief)
+            ):
+                # Not for the player: nothing reads their memory back into
+                # a prompt, so writing down what they privately think would
+                # be the engine deciding their inner life. And never for a
+                # moment below the memory floor — money spent on the weather.
+                # The run-up is what makes the moment readable: "he said
+                # nothing" means one thing after small talk and another
+                # after being asked where the music box went.
+                self._unread.append((character, projected[-INTERPRETATION_WINDOW:]))
+            encode_belief(self.store, character, belief)
 
             newest = projected[-1]
             actor_id = newest.event.actor_id

@@ -322,6 +322,10 @@
   }
   .panel .state { margin: 0 0 14px; color: var(--ink-soft); font-size: 15px; }
   .panel .state.warn { color: var(--accent); }
+  .first-run { margin: 22px 0 8px; }
+  .first-run .hint { margin: 0 0 10px; }
+  .first-run .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .first-run .choices:empty { display: none; }
   .panel .field {
     display: flex;
     align-items: baseline;
@@ -740,6 +744,13 @@
     <h1 class="wordmark">Fabula</h1>
     <p class="tagline">Every character knows only what they perceived. So do you.</p>
 
+    <div class="panel first-run" id="first-run" hidden>
+      <p class="state warn">Before the first story: choose who answers.</p>
+      <p class="hint" id="local-state"></p>
+      <div class="choices" id="local-choices"></div>
+      <p class="hint" id="first-run-other"></p>
+    </div>
+
     <h2 class="section" id="yours-heading" hidden>Continue</h2>
     <div class="cards" id="yours"></div>
 
@@ -911,6 +922,7 @@ const send = (url, body) =>
 const api = {
   catalogue: () => ask("/catalogue"),
   settings: () => ask("/settings"),
+  local: () => ask("/settings/local"),
   saveSettings: chosen =>
     ask("/settings", {
       method: "PUT",
@@ -1762,6 +1774,8 @@ async function showSettings() {
   el("interpret").checked = current.interpret;
   el("direct").checked = current.direct;
 
+  showFirstRun(current);
+
   const state = el("model-state");
   state.classList.toggle("warn", current.placeholder || Boolean(current.unreachable));
   if (current.pinned) {
@@ -1771,8 +1785,7 @@ async function showSettings() {
     state.textContent = current.unreachable;
   } else if (current.placeholder) {
     state.textContent =
-      "No model set and no provider key in the environment, so stories run on placeholder text — " +
-      "everything works, but nobody says anything real.";
+      "No model set and no provider key in the environment, so no story can start yet.";
   } else if (current.model) {
     state.textContent =
       `Stories run on ${current.model}${current.api_base ? " at " + current.api_base : ""}.` +
@@ -1812,20 +1825,86 @@ async function showSettings() {
   }
 }
 
+// Everything the panel holds, plus who you usually are. That last part
+// is not on the panel, and leaving it out of the save used to blank it:
+// choosing a model forgot the name you play as.
+function chosenSettings(overrides) {
+  return {
+    model: el("model").value,
+    api_base: el("api-base").value,
+    fast_model: el("fast-model").value,
+    fast_api_base: el("fast-api-base").value,
+    workers: Number(el("workers").value) || 1,
+    interpret: el("interpret").checked,
+    direct: el("direct").checked,
+    player_name: usually.name,
+    player_look: usually.look,
+    ...overrides,
+  };
+}
+
+// The first thing a new player meets, when nothing would answer but the
+// placeholder. Stories are refused until something is chosen: a scene
+// played on "(a pause)" in every mouth reads as a broken app. The people
+// who pick a local app are often already running a model, so it looks
+// on this machine first and offers what it finds as one click.
+async function showFirstRun(current) {
+  const panel = el("first-run");
+  panel.hidden = !(current.placeholder && !current.pinned);
+  if (panel.hidden) return;
+
+  const other = el("first-run-other");
+  other.textContent =
+    `Or set a provider key — OPENAI_API_KEY=… in ${current.env_file}, or exported — and restart, ` +
+    "or name any model in the Model panel below.";
+
+  const state = el("local-state");
+  const choices = el("local-choices");
+  choices.textContent = "";
+  state.textContent = "Looking for a model on this machine…";
+  let found;
+  try {
+    found = await api.local();
+  } catch (failure) {
+    state.textContent = failure.message;
+    return;
+  }
+  if (!found.choices.length) {
+    state.textContent =
+      "Nothing is running on this machine that the app knows how to ask. " +
+      "Start Ollama, LM Studio or a llama.cpp server and look again.";
+    const again = document.createElement("button");
+    again.type = "button";
+    again.textContent = "Look again";
+    again.onclick = () => showFirstRun(current);
+    choices.appendChild(again);
+    return;
+  }
+  state.textContent =
+    `Running on this machine (${found.servers.join(", ")}). Choose one — you can change it any time below.`;
+  for (const choice of found.choices) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = choice.label;
+    button.onclick = async () => {
+      state.textContent = `Choosing ${choice.label}…`;
+      try {
+        await api.saveSettings(chosenSettings({model: choice.model, api_base: choice.api_base}));
+        await showSettings();
+      } catch (failure) {
+        state.textContent = failure.message;
+      }
+    };
+    choices.appendChild(button);
+  }
+}
+
 el("save-settings").onclick = async () => {
   const notice = el("settings-notice");
   notice.classList.remove("bad");
   notice.textContent = "Saving…";
   try {
-    await api.saveSettings({
-      model: el("model").value,
-      api_base: el("api-base").value,
-      fast_model: el("fast-model").value,
-      fast_api_base: el("fast-api-base").value,
-      workers: Number(el("workers").value) || 1,
-      interpret: el("interpret").checked,
-      direct: el("direct").checked,
-    });
+    await api.saveSettings(chosenSettings());
     await showSettings();
     notice.textContent = "Saved.";
     setTimeout(() => { if (notice.textContent === "Saved.") notice.textContent = ""; }, 2500);

@@ -44,8 +44,9 @@ class Settings:
     """What a story opened from now on will run on."""
 
     # Any id litellm understands. Empty means "whatever the environment
-    # implies" — a provider key gives you a sensible default, and no key
-    # gives you placeholder text you can still play through.
+    # implies" — a provider key gives you a sensible default. No key
+    # and no model means the app will not open a story: it offers what
+    # it finds running on this machine instead (`fabula.local`).
     model: str = ""
     # An OpenAI-compatible endpoint: a proxy, an aggregator, llama.cpp on
     # this machine.

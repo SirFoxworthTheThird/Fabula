@@ -47,6 +47,14 @@ class LiteLLMClient:
         import litellm
 
         extra = {"api_base": self.api_base} if self.api_base else {}
+        if self.api_base and not os.environ.get("OPENAI_API_KEY"):
+            from fabula.local import is_local
+
+            if is_local(self.api_base):
+                # A server on this machine ignores the key, but the client
+                # refuses to send a request without one. A placeholder, and
+                # only for loopback: a real endpoint still needs a real key.
+                extra["api_key"] = "local"
         try:
             response = litellm.completion(
                 model=self.model,
@@ -227,6 +235,12 @@ def missing_credentials(model: str, api_base: str | None = None) -> str | None:
         import litellm
     except ImportError:  # pragma: no cover - depends on the install
         return "litellm is not installed: pip install -e ."
+    from fabula.local import is_local
+
+    if is_local(api_base):
+        # Nothing to check: a model on this machine needs no key, and
+        # whether it is running is something the first call finds out.
+        return None
     verdict = litellm.validate_environment(model=model, api_base=api_base)
     if verdict.get("keys_in_environment"):
         return None

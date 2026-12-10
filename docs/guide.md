@@ -28,8 +28,9 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Python 3.11+. Set a provider key to get real dialogue — without one you get placeholder
-text and a warning on stderr:
+Python 3.11+. The app's shelf offers any model already running on this machine; for a
+hosted one, set a provider key. The browser app opens no story without a model. The
+terminal tools still fall back to placeholder text, with a warning on stderr:
 
 ```bash
 export OPENAI_API_KEY=...     # ANTHROPIC_API_KEY, GEMINI_API_KEY etc. are also detected
@@ -37,8 +38,7 @@ export OPENAI_API_KEY=...     # ANTHROPIC_API_KEY, GEMINI_API_KEY etc. are also 
 
 Name a model with `--model` and the key for it is checked *before* the story opens, so a
 key that was never set is one sentence rather than a provider traceback several turns in.
-A local server usually ignores the key's value but its client still insists on one — set
-it to any string at all.
+A model on this machine (an endpoint on `127.0.0.1` or `localhost`) needs no key at all.
 
 **On Windows / PowerShell**, the environment variable is set differently, and the
 `fabula-*` console scripts only exist if `pip install` ran *after* they were added and

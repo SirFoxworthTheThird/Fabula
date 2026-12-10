@@ -265,7 +265,9 @@ class Session:
             # — this costs a bid each, once.
             if opening is not None and self.present():
                 appended.extend(self.director.open_turn(opening))
+            self.director.read_back()
         except Exception:
+            self.director.forget_unread()
             self.store.rollback_turn()
             raise
         # Settled rather than left open. Nothing can take an opening back
@@ -346,8 +348,14 @@ class Session:
         # the library claiming it happened.
         self.store.touch_story(self.scene.id, self.turns_played)
         try:
-            return take()
+            played = take()
+            # What everybody made of the turn, asked once each now that it
+            # is over. Inside the take, so a model that fails here throws
+            # the turn away whole like any other failure.
+            self.director.read_back()
+            return played
         except Exception:
+            self.director.forget_unread()
             self.store.rollback_turn()
             self.turns_played = self._turns_before_take
             self.takes_played -= 1

@@ -124,15 +124,22 @@ def test_a_missing_key_is_reported_before_the_story_opens(monkeypatch):
     assert missing_credentials("gpt-4o-mini") is None
 
 
-def test_pointing_at_a_local_server_says_what_that_needs(monkeypatch):
-    """A local server generally ignores the key's value but the client
-    still insists on one, which is a confusing way to be told to type any
-    string at all."""
+def test_a_model_on_this_machine_needs_no_key(monkeypatch):
+    """A local server ignores the key, and being told to set one to any
+    string at all was a confusing way to start. The client is handed a
+    placeholder instead, for loopback only."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
-    complaint = missing_credentials("openai/qwen", "http://127.0.0.1:8080/v1")
+    for here in ("http://127.0.0.1:8080/v1", "http://localhost:11434/v1", "http://[::1]:1234/v1"):
+        assert missing_credentials("openai/qwen", here) is None
 
-    assert complaint and "set it to anything" in complaint
+
+def test_a_server_somewhere_else_still_needs_its_key(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    complaint = missing_credentials("openai/qwen", "https://proxy.example/v1")
+
+    assert complaint and "OPENAI_API_KEY" in complaint
 
 
 def test_the_cli_refuses_to_start_rather_than_failing_mid_scene(monkeypatch, tmp_path):

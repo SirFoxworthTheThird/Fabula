@@ -79,18 +79,19 @@ def test_a_second_model_is_optional_and_absent_by_default(pair):
 
 # --- what a real turn actually spends -----------------------------------
 
-def test_most_of_a_turn_goes_to_the_model_nobody_reads(pair):
-    """The measurement the split exists for. If this ever inverts, the
-    feature has stopped paying for itself and should be reconsidered
-    rather than kept out of habit.
+def test_a_large_share_of_a_turn_goes_to_the_model_nobody_reads(pair):
+    """The measurement the split exists for. If the filing share ever
+    falls to a handful of calls, the feature has stopped paying for
+    itself and should be reconsidered rather than kept out of habit.
 
-    *Most*, not any particular multiple. A reading is per character who
-    perceived the line, so the ratio is really a measure of how many
-    people are in earshot: 1.7 filed per written on `ashgrove` over eight
-    lines, 1.2 on `winterlight` with four people in one room, and 3.4 on
-    `ashgrove` back when the cast converged on the player and never left
-    the room again. Asserting one of those numbers was asserting that
-    nobody ever walks out.
+    It used to be *most*: 1.7 filed per written on `ashgrove`. Then the
+    readings stopped being one call per moment per character and became
+    one per character at the end of the turn, which cut the filing work
+    itself — measured over eight lines, 55% of calls on `ashgrove`, 44% on
+    `nightfreight`, 39% on `winterlight`. Still the largest single share
+    of what a turn costs, which is the point of routing it somewhere
+    cheaper; asserted as a third, not as any of those numbers, because
+    the ratio is really a measure of how many people are in earshot.
     """
     writes, files = pair
     session = Session.open(
@@ -100,9 +101,8 @@ def test_most_of_a_turn_goes_to_the_model_nobody_reads(pair):
     for _ in range(3):
         session.say("Say something into the room.")
 
-    assert len(files.keys) > len(writes.keys), (
-        f"{len(files.keys)} filed against {len(writes.keys)} written"
-    )
+    filed, written = len(files.keys), len(writes.keys)
+    assert filed * 3 >= filed + written, f"{filed} filed against {written} written"
     assert all(is_filing(k) for k in files.keys)
     assert not any(is_filing(k) for k in writes.keys)
     session.close()

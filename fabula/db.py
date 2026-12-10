@@ -434,6 +434,20 @@ class EventStore:
             return [_row_to_belief(r) for r in rows]
 
 
+    def set_belief_interpretation(
+        self, character_id: str, source_event_id: int, interpretation: str
+    ) -> None:
+        """Fill in what somebody made of a moment, after the fact: the
+        reading is asked for at the end of the turn, once per character,
+        and the belief was stored the moment it was formed."""
+        with self._lock:
+            self.conn.execute(
+                "UPDATE beliefs SET interpretation = ? "
+                "WHERE character_id = ? AND source_event_id = ?",
+                (interpretation, character_id, source_event_id),
+            )
+            self._commit()
+
     def set_belief_salience(self, belief_id: int, salience: float) -> None:
         with self._lock:
             self.conn.execute(
