@@ -151,7 +151,7 @@ def test_the_model_field_can_carry_the_scene_token(client):
 
 def test_a_per_scene_url_path_works_without_a_key(client):
     response = client.post(
-        f"/v1/ashgrove/the_dinner/chat/completions",
+        "/v1/ashgrove/the_dinner/chat/completions",
         json={"messages": [{"role": "user", "content": "Hello."}]},
     )
 

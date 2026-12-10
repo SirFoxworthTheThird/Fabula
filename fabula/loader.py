@@ -204,7 +204,7 @@ def load_scenario(
     return world, characters, scene
 
 
-def catalogue(worlds_root: Path) -> list[dict]:
+def catalogue(worlds_root: Path, skipped: list[tuple[str, str]] | None = None) -> list[dict]:
     """The shelf: every world, and the scenes a story can start from.
 
     A scene named as somebody else's `next` is a chapter, not a story —
@@ -225,7 +225,13 @@ def catalogue(worlds_root: Path) -> list[dict]:
                 load_scene(world_dir, path.stem)
                 for path in sorted((world_dir / "scenes").glob("*.yaml"))
             ]
-        except Exception:
+        except Exception as unreadable:
+            # Left off the shelf rather than taking the shelf down with it
+            # — but said, when the caller asked. An author whose world does
+            # not appear needs the reason, not a guess.
+            if skipped is not None:
+                text = " ".join(str(unreadable).split()) or type(unreadable).__name__
+                skipped.append((world_dir.name, text if len(text) <= 200 else text[:199] + "…"))
             continue
         continues = {
             entry["scene"] for scene in scenes for entry in scene.next if entry.get("scene")

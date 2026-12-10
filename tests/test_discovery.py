@@ -12,11 +12,10 @@ to the headmaster's office, which would be a leak rather than a bad
 sentence. So the model writes a name and two lines of prose, and prose
 is checked the way every other generated line is.
 """
-from pathlib import Path
 
 import pytest
 
-from fabula.discovery import discover, invents_a_fact, restore, slug
+from fabula.discovery import invents_a_fact, restore, slug
 from fabula.llm import FakeLLM
 from fabula.loader import load_world
 from fabula.session import Session

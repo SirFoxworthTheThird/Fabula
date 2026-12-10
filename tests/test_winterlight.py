@@ -12,16 +12,14 @@ the repo, present and future. One of them is the test that would have
 caught the bug where Maria's persona named the music box while she said
 she did not know about it.
 """
-from pathlib import Path
 
 import pytest
 
 from fabula.llm import FakeLLM
 from fabula.inspect import complaints
-from fabula.loader import load_characters, load_scenario, load_scene, load_world
+from fabula.loader import load_scenario
 from fabula.memory import project
 from fabula.session import Session
-from fabula.world import mentions_fact
 
 from fabula.shelf import SHIPPED as WORLDS  # noqa: E402
 WINTERLIGHT = WORLDS / "winterlight"

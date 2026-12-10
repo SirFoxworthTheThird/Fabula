@@ -5,7 +5,6 @@ the argmax, which reads exactly like their not being in the room.
 """
 from fabula.bidding import WITHHOLD_RETICENCE, get_bid, recently_withheld, withholding_bid
 from fabula.director import Director
-from fabula.llm import FakeLLM
 from fabula.memory import ContextBuilder, project
 from fabula.models import Event
 from fabula.narrator import Narrator

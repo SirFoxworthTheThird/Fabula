@@ -10,12 +10,10 @@ Reading is two things, so it is two events: the room sees you open it,
 and what it says is private and addressed to you. Everything below falls
 out of the perception rules that were already there.
 """
-from pathlib import Path
 
 import pytest
 
 from fabula.commands import run_command
-from fabula.llm import FakeLLM
 from fabula.loader import load_world
 from fabula.pressures import evaluate_trigger, scene_state
 from fabula.session import Session

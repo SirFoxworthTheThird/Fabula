@@ -9,9 +9,7 @@ The verbatim echo stays in `content`; the reading goes in
 whole safety argument: the provable half survives with no model at all,
 and a reading that misbehaves costs a nicety, never the record.
 """
-import pytest
 
-from fabula.db import EventStore
 from fabula.director import Director
 from fabula.interpret import INTERPRETATION_WINDOW, interpret, invented_fact
 from fabula.llm import FakeLLM
@@ -19,7 +17,6 @@ from fabula.memory import project
 from fabula.models import Event
 from fabula.narrator import Narrator
 from fabula.persistence import begin_scene
-from fabula.summaries import span_key
 
 SECRET = "music box"
 
@@ -233,7 +230,7 @@ def test_tonights_own_beliefs_are_not_replayed_as_memory(scenario, store):
     have a character remember the last ten minutes twice."""
     llm = FakeLLM(canned={"interpret:maria": "Maria thinks her sister is stalling."})
     director = a_director(scenario, store, llm)
-    events = director.run_turn(
+    director.run_turn(
         director.build_event("utterance", "elena", "study", "Maria, you're quiet.")
     )
 

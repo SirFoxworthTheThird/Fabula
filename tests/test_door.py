@@ -8,7 +8,6 @@ planted a world on disk. Each one is replayed below and must now fail,
 next to the ordinary uses that must not.
 """
 import json
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient

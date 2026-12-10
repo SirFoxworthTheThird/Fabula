@@ -918,6 +918,7 @@ const api = {
       body: JSON.stringify(chosen),
     }),
   stories: () => ask("/stories"),
+  problems: () => ask("/problems"),
   startStory: (world, scene, character, openEnded) =>
     send("/stories", {world, scene, character, open_ended: openEnded}),
   playCard: (file, name) =>
@@ -1119,6 +1120,10 @@ function emphasised(text) {
 function render(event) {
   if (seen.has(event.seq)) return;
   seen.add(event.seq);
+  // Your own leaving is for the room you left. The line that says you
+  // came in already tells you where you are, and the two together read
+  // as the app saying the same thing twice.
+  if (event.kind === "departure" && state && event.speaker === state.character) return;
   clearProvisional();
 
   const line = document.createElement("p");
@@ -1881,6 +1886,21 @@ el("invent").onsubmit = async event => {
   }
 };
 
+// A story file or a world that will not open is left off the shelf
+// rather than taking it down — and said here, because a story that is
+// simply missing with no word about why reads as the app having lost it.
+async function showProblems() {
+  const found = await api.problems();
+  const lines = [
+    ...found.stories.map(p => `a story file (${p.name}) could not be opened: ${p.why}`),
+    ...found.worlds.map(p => `the world "${p.name}" could not be loaded: ${p.why}`),
+  ];
+  if (!lines.length) return;
+  const notice = el("start-notice");
+  notice.textContent = lines.join("\n");
+  notice.style.whiteSpace = "pre-line";
+}
+
 async function showShelf() {
   el("start-notice").textContent = "";
   el("start-notice").classList.remove("bad");
@@ -1890,6 +1910,7 @@ async function showShelf() {
     await showStories();
     await showWorlds();
     await showSettings();
+    await showProblems();
   } catch (failure) {
     el("start-notice").textContent = failure.message;
     el("start-notice").classList.add("bad");

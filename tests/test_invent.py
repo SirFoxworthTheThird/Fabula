@@ -12,7 +12,6 @@ and nothing reaches disk that `fabula.inspect` has not read.
 """
 import json
 import shutil
-from pathlib import Path
 
 import pytest
 

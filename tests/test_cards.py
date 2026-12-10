@@ -8,19 +8,15 @@ be given to anybody and nothing from anywhere else could be played in it.
 Out is easy and safe. In is a file off the internet, and the interesting
 tests are all about what a stranger's file is not allowed to do.
 """
-import base64
 import json
 import struct
-import tempfile
 import zlib
-from pathlib import Path
 
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
 from fabula.api import create_app
-from fabula.art import carded
 from fabula.cards import KEPT, NotACard, as_card, as_world, png, read
 from fabula.inspect import complaints
 from fabula.llm import FakeLLM

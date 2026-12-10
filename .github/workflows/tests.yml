@@ -25,3 +25,11 @@ jobs:
       # No key in the environment, on purpose: every test runs against
       # FakeLLM or a scripted model, and none may reach a provider.
       - run: python -m pytest -q
+
+  lint:
+    # Only the rules that find bugs: undefined and unused names, and a closure
+    # that captures a loop variable. Style is not checked, deliberately.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check --isolated --select F,B023 fabula tools tests

@@ -9,7 +9,6 @@ works from its own source tree is not installed, it is checked out.
 """
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
 from fabula.api import create_app

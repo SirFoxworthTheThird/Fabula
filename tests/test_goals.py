@@ -10,12 +10,10 @@ This is the third time the same shape has turned up here: durable state
 written and never read (beliefs, then trust, now goals). A want that
 changes nothing is not a want.
 """
-from pathlib import Path
 
 import pytest
 
 from fabula.bidding import GOAL_STAKE, goal_at_stake, heuristic_bid
-from fabula.llm import FakeLLM
 from fabula.persistence import close_reached_goals, unresolved_goals, wants
 from fabula.session import Session
 

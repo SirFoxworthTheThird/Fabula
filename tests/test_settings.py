@@ -12,7 +12,6 @@ that is not. A browser form posting an API key into a JSON file would be
 a worse place for it than the environment, dressed up as a better one.
 """
 import json
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient

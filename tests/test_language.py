@@ -13,7 +13,6 @@ stay authored keywords, and everything else moves out of Python or is
 made script-agnostic.
 """
 import re
-from pathlib import Path
 
 import pytest
 

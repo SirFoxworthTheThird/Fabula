@@ -10,12 +10,10 @@ Sleeping through something said in front of you is the sharpest
 asymmetry this engine has, and it costs nothing to allow: the filter
 only ever removes perception, never adds any.
 """
-from pathlib import Path
 
 import pytest
 
-from fabula.chronology import render_time_skip, was_asleep
-from fabula.llm import FakeLLM
+from fabula.chronology import render_time_skip
 from fabula.session import Session
 
 from fabula.shelf import SHIPPED as WORLDS  # noqa: E402

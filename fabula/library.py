@@ -56,6 +56,12 @@ def default_title(world: str, scene: str) -> str:
     return f"{world.replace('_', ' ').title()} — {scene.replace('_', ' ')}"
 
 
+def why(failure: Exception) -> str:
+    """One line a person can read about why a file would not open."""
+    text = " ".join(str(failure).split()) or type(failure).__name__
+    return text if len(text) <= 200 else text[:199] + "…"
+
+
 class Library:
     def __init__(
         self,
@@ -81,16 +87,25 @@ class Library:
         A file that is not a story, or is a story from a future version
         this build cannot read, is skipped rather than raised on: a
         library that refuses to open because of one bad file is worse
-        than one that quietly shows the rest.
+        than one that shows the rest.
+
+        Skipped, but not silently. It used to `continue` and say nothing,
+        so a player's story vanished from the shelf with no word about
+        where it went. What was skipped, and why, is in `self.skipped`
+        after every call — and the shelf and `--list` both say so.
         """
         cards = []
+        self.skipped: list[tuple[str, str]] = []
         for path in sorted(self.root.glob("*.sqlite")):
             try:
                 store = EventStore(str(path))
                 row = store.get_story()
                 store.close()
-            except Exception:
+            except Exception as unreadable:
+                self.skipped.append((path.name, why(unreadable)))
                 continue
+            if not row:
+                self.skipped.append((path.name, "not a story file"))
             if row:
                 cards.append(
                     StoryCard(

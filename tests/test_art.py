@@ -11,7 +11,6 @@ id: deterministic, in SVG, with no files to ship, nothing fetched from
 anywhere, and no world without a picture.
 """
 import shutil
-import tempfile
 from pathlib import Path
 
 import pytest

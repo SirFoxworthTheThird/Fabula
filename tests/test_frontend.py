@@ -14,7 +14,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fabula.api import create_app, free_port
-from fabula.llm import FakeLLM
 from fabula.loader import catalogue
 
 from tests.conftest import ASHGROVE

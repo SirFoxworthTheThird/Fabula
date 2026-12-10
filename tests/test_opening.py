@@ -7,9 +7,7 @@ could never fire, because by the time anything is bid on the player has
 already spoken and the log is no longer empty. So the opening is not bid
 on at all now; it is the one narration a scene owes the player.
 """
-from pathlib import Path
 
-import pytest
 
 from fabula.llm import FakeLLM
 from fabula.session import Session

@@ -338,13 +338,21 @@ class Director:
             # Nobody's bid can see anybody else's — that is what makes
             # these separate agents — so making them queue was pure
             # waiting, and the fuller the room the longer it got.
-            def bid_for(character: Character) -> Callable[[], Bid]:
+            #
+            # The loop's values are bound as defaults rather than read from
+            # the enclosing scope. They run before the loop moves on today,
+            # so reading them late would still be right — but only for as
+            # long as nobody defers a bid, and a closure that quietly reads
+            # the *next* turn's events is not a bug anybody would find.
+            def bid_for(
+                character: Character, events: list[Event] = all_events, last: Event = last_event,
+            ) -> Callable[[], Bid]:
                 location = location_at_seq(
-                    character.id, character.location_id, all_events, last_event.seq + 1
+                    character.id, character.location_id, events, last.seq + 1
                 )
-                level = resolve_perception(last_event, character.id, location, self.world)
+                level = resolve_perception(last, character.id, location, self.world)
                 return lambda: get_bid(
-                    character, last_event, level, all_events, self.contexts, self.llm
+                    character, last, level, events, self.contexts, self.llm
                 )
 
             # What the room could use, decided here rather than left to

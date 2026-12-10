@@ -265,7 +265,6 @@ def carded(
     reader in the category knows to look for.
     """
     plate = raster(world_id, character_id, among, size)
-    body = plate[8:]
     # Slot the card in straight after the header, where every reader
     # expects to find it and before any pixel data.
     header_end = 8 + 25  # signature + IHDR length/type/body/crc

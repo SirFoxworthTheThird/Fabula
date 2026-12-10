@@ -138,3 +138,23 @@ def test_the_player_sees_it_from_the_room_they_are_in():
     ]
     assert seen, "somebody left and the player perceived none of it"
     session.close()
+
+
+def test_a_live_transcript_and_a_reloaded_one_agree():
+    """The player's own departure was in the log but not in what `move`
+    handed back, so a client following live and the same client after a
+    reload disagreed by one line. Whether to show it is the client's
+    call; that the engine reports it the same way both times is not."""
+    session = a_story()
+    session.say("I need a minute.")
+
+    live = {p.event.seq for p in session.move("study")}
+
+    since = [
+        p.event.seq for p in session.perceived_so_far()
+        if p.event.seq >= min(live)
+    ]
+    assert set(since) == live
+    assert any(p.event.kind == "departure" for p in session.perceived_so_far()
+               if p.event.seq in live)
+    session.close()

@@ -122,6 +122,25 @@ def delete_story(story_id: str, svc: Service = Depends(service)) -> dict:
     return {"deleted": story_id}
 
 
+@router.get("/problems")
+def problems(svc: Service = Depends(service)) -> dict:
+    """What is on disk and could not be put on the shelf, and why.
+
+    A story file or a world that will not open is left off rather than
+    taking the shelf down with it — and until this existed it was left
+    off silently, so a player's story vanished with no word about where
+    it went, and an author's world simply did not appear.
+    """
+    svc.library.list()
+    worlds: list[tuple[str, str]] = []
+    if svc.worlds_root.is_dir():
+        catalogue(svc.worlds_root, skipped=worlds)
+    return {
+        "stories": [{"name": name, "why": why} for name, why in svc.library.skipped],
+        "worlds": [{"name": name, "why": why} for name, why in worlds],
+    }
+
+
 @router.get("/worlds")
 def list_worlds(svc: Service = Depends(service)) -> dict[str, list[str]]:
     if not svc.worlds_root.is_dir():

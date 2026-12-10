@@ -1071,7 +1071,7 @@ def _after(
     for who was there when it came out — the same proxy the hand-written
     worlds use, and the only one the condition language can see.
     """
-    after, cast = built.get("after") or {}, built["cast"]
+    after = built.get("after") or {}
     if not ends_on or not after:
         # Nothing to be the morning *after*: a scene with no ending has no
         # sequel, and a branch on a fact this world does not have would be

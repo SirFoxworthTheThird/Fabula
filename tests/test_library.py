@@ -6,12 +6,11 @@ playing" is the thing they actually want. These tests are about that:
 that a story can be found again, picked up where it was left, and thrown
 away — without an account, and without the player naming a file.
 """
-from pathlib import Path
 
 import pytest
 
 from fabula.llm import FakeLLM
-from fabula.library import Library, StoryCard
+from fabula.library import Library
 
 from tests.conftest import ASHGROVE
 

@@ -16,7 +16,6 @@ allowed to go.
 import tempfile
 from pathlib import Path
 
-import pytest
 
 from fabula.llm import FakeLLM
 from fabula.session import Session

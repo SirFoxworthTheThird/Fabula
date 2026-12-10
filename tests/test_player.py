@@ -9,8 +9,6 @@ Two fields, and each has to reach the fiction or it is decoration — a
 name that only the interface uses is worse than no renaming at all,
 because then your sister calls you Elena while the screen says Wren.
 """
-import sqlite3
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient

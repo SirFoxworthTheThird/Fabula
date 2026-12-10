@@ -98,6 +98,12 @@ def _consent_asker(session: Session) -> Callable[[int], bool]:
 
 def show_library(library: Library) -> None:
     stories = library.list()
+    # Said first, because a story that is not in the list below is the
+    # thing somebody running --list is most likely looking for.
+    for name, why in library.skipped:
+        print(f"  could not open {library.root / name}: {why}")
+    if library.skipped:
+        print()
     if not stories:
         print("No stories yet. Start one:  fabula <world> <scene>")
         return

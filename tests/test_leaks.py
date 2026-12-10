@@ -224,9 +224,8 @@ def test_secret_does_not_cross_a_scene_boundary_through_persistence(scenario, st
     so what Maria never perceived cannot be carried into the next scene
     as something she remembers."""
     from fabula.director import Director
-    from fabula.memory import form_belief
     from fabula.narrator import Narrator
-    from fabula.persistence import age_beliefs, begin_scene, encode_belief
+    from fabula.persistence import age_beliefs, begin_scene
 
     world, characters, scene = scenario
     begin_scene(store, characters)

@@ -15,7 +15,8 @@ SECRET = "music box"
 
 def test_co_present_names_only_the_same_room(scenario, store, fake_llm):
     world, characters, scene = scenario
-    director = Director(store, world, characters, scene, Narrator(fake_llm), fake_llm)
+    # Opening the scene is what writes everybody's starting room into the log.
+    Director(store, world, characters, scene, Narrator(fake_llm), fake_llm)
     events = store.get_events(scene.id)
 
     with_elena = co_present(characters["elena"], characters, events)

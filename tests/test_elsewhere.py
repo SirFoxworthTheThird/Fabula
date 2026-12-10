@@ -25,7 +25,6 @@ from pathlib import Path
 import pytest
 
 from fabula.chronology import LARGE_SKIP_MINUTES, UNASKED, pending_intentions
-from fabula.director import Director
 from fabula.llm import FakeLLM
 from fabula.pressures import scene_state
 from fabula.session import Session

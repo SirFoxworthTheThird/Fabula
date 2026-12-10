@@ -12,7 +12,6 @@ prose everybody in the room perceives. So a beat is one id from a closed
 set plus something anybody standing there can already see.
 """
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 

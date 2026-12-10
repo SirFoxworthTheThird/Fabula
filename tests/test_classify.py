@@ -15,11 +15,10 @@ anything is appended.
 Most of what follows tests the checking, because the checking is the
 whole safety argument.
 """
-from pathlib import Path
 
 import pytest
 
-from fabula.classify import Transmission, classify, knows, worth_classifying
+from fabula.classify import knows, worth_classifying
 from fabula.llm import FakeLLM
 from fabula.session import Session
 

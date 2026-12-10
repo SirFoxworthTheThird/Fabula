@@ -577,7 +577,7 @@ class Session:
             # was half an event: the people you left behind perceived
             # nothing, so somebody sitting at the table with you did not
             # see you stand up and go.
-            self.director.leaves(self.user_character, here, room_id)
+            leaving = self.director.leaves(self.user_character, here, room_id)
             arrival = self.director.build_event(
                 "arrival",
                 self.user_character.id,
@@ -593,7 +593,12 @@ class Session:
             # "look around" — so the payoff of the whole off-screen
             # machinery was behind a button, in a room they had no
             # reason to suspect. Arriving is reason enough.
-            return self.pov(played + self._notices())
+            #
+            # The departure goes back with the rest. It was left out, so a
+            # live transcript and the same transcript after a reload
+            # disagreed by one line; whether to show it is the client's
+            # call, as trimming the player's own echo always has been.
+            return self.pov([leaving] + played + self._notices())
 
         return self._play(take)
 

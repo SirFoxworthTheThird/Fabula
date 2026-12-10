@@ -16,7 +16,6 @@ both directions, so every moment before their arrival resolves to "none"
 through the ordinary perception path. There is no decision to get wrong
 about what they might have overheard.
 """
-from pathlib import Path
 
 import pytest
 

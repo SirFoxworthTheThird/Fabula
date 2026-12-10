@@ -11,13 +11,9 @@ happened in it — in the same vocabulary as endings and pressures,
 because an author should not need a third language to say "if she was in
 the room".
 """
-from pathlib import Path
 
-import pytest
 
 from fabula.commands import run_command
-from fabula.llm import FakeLLM
-from fabula.loader import load_scenario
 from fabula.persistence import unresolved_goals
 from fabula.pressures import next_scene, scene_state
 from fabula.session import Session
