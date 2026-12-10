@@ -1,0 +1,40 @@
+[project]
+name = "fabula"
+version = "0.1.0"
+description = "A multi-agent story engine with genuine information asymmetry between characters."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "pydantic>=2.6",
+    "litellm>=1.35",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+# tools/walkthrough.py: the app in a real browser. Not needed to play or to test.
+browser = ["playwright>=1.40"]
+
+[project.scripts]
+fabula = "fabula.cli:main"
+fabula-serve = "fabula.api:main"
+fabula-playtest = "fabula.playtest:main"
+fabula-measure = "fabula.measure:main"
+fabula-audit = "fabula.audit:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["fabula*"]
+
+[tool.setuptools.package-data]
+# The client is one HTML file and the worlds are directories of YAML, and
+# an installed copy needs both: without the worlds, `fabula` anywhere but
+# a clone of this repository opens on an empty shelf.
+fabula = ["web/*.html", "worlds/**/*.yaml", "worlds/**/*.svg"]

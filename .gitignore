@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+*.db
+.venv/
+
+# Credentials. `.env.example` is the only one that belongs in the repo.
+.env
+.env.*
+!.env.example
+
+# Cards are generated from the worlds themselves.
+worlds/*/cards/
+walkthrough/

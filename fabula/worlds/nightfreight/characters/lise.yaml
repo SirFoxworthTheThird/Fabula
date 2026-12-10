@@ -1,0 +1,51 @@
+id: lise
+name: "Lise Ferrand"
+persona: >
+  Lise checks what goes out and signs for it, which is why the whole
+  thing needs her. She is exact, quiet, and answers only what she is
+  asked. She has not slept properly in a week and has already written
+  the line she will have to write, twice, to see how it looks. She is
+  the one who could still stop it and the one with the most to lose.
+traits:
+  talkativeness: 0.35
+  reactivity:
+    secret_mentioned: 0.95
+    insulted: 0.5
+  salience_bias:
+    utterance: 1.0
+    action: 0.9
+  reticence: 0.85
+goals:
+  - id: sign_nothing_yet
+    description: Put off signing anything until the wagon is actually loaded
+    priority: 0.85
+    about: the_seal_swap
+protects:
+  - the_seal_swap
+relationships:
+  bram:
+    affinity: 0.45
+    trust: 0.5
+    note: The foreman. He talked her into it and she has not forgiven him for it being easy.
+  toby:
+    affinity: 0.3
+    trust: 0.35
+    note: The driver. She has met him twice and does not like him waiting.
+  ada:
+    affinity: 0.4
+    trust: 0.4
+    note: Relief. Decent, careful, and the exact wrong person to be here tonight.
+intentions:
+  - id: recount_the_cage
+    description: >
+      goes along the tally board with a pen and counts the row twice
+    location_id: cage
+    ready_after_minutes: 20
+    private: true
+  - id: take_the_book_back
+    description: closes a book on the bench and takes it through with her
+    location_id: loading_floor
+    ready_after_minutes: 55
+    private: true
+location_id: cage
+is_user: false

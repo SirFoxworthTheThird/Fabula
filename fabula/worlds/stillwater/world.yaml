@@ -1,0 +1,80 @@
+# A danger, which is the other shape none of the shipped worlds had.
+# Not somebody with a past and not a room full of people with a plan:
+# something wrong with the *place*, one person who knows what, and a
+# thing that will not wait to be discussed.
+#
+# The map is the point here in a way it is not elsewhere. The thing that
+# is wrong is somewhere, and you have to go down to it.
+id: stillwater
+title: Stillwater
+blurb: >-
+  A reservoir above a village, on the wettest night of the year, and one
+  man who has not filed his report.
+language: en
+
+rooms:
+  control_room:
+    name: the control room
+    description: >
+      Warm, and the only lit room on the dam. A desk of gauges from
+      1958 with a modern logger bolted beside it, a kettle, a wall of
+      keys, and the window that looks down the length of the water.
+    adjacent:
+      office: adjacent
+      crest: adjacent
+  office:
+    name: the office
+    description: >
+      A converted store room with a filing cabinet, a drawing of the dam
+      in section on the wall, and the annual inspection folders in a row
+      by year. The desk lamp is the only thing in here that works.
+    adjacent:
+      control_room: adjacent
+  crest:
+    name: the crest
+    description: >
+      The top of the dam in the rain, a handrail on one side and a drop
+      on the other, with the village lights strung out below and the
+      overflow running harder than it was an hour ago.
+    adjacent:
+      control_room: adjacent
+      gallery_stair: adjacent
+  gallery_stair:
+    name: the stair head
+    description: >
+      A steel door in the parapet and eighty steps down inside the wall,
+      with a light switch at the top that works one landing at a time.
+    adjacent:
+      crest: adjacent
+      gallery: adjacent
+  gallery:
+    name: the inspection gallery
+    description: >
+      A tunnel inside the dam, arched and dripping, running the width of
+      it. The drains along the floor are cut for a trickle. Somebody has
+      left a bucket down here and a chalk mark on the wall beside it.
+    adjacent:
+      gallery_stair: adjacent
+
+# What is wrong with the place. Said in words somebody would actually
+# use — never "water", which is the whole landscape here.
+facts:
+  the_weeping_joint:
+    keywords:
+      - the weeping joint
+      - the joint is weeping
+      - weeping at the joint
+      - the seepage
+
+items:
+  the_inspection_folder:
+    name: the folder for this year on the desk
+    location_id: office
+    reveals: the_weeping_joint
+    text: >
+      Monthly gallery readings in a neat column: 40 millilitres a minute,
+      45, 44, 60. Then September in the same hand — 300 — with a line
+      drawn under it and the words "check gauge" beside it. October and
+      November are blank. The signature block at the foot of the page is
+      empty, and the copy that should have gone to the authority is
+      clipped inside, unsent.

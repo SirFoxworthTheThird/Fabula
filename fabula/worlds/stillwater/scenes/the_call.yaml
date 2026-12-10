@@ -1,0 +1,25 @@
+# She heard it. Somebody is going to ring somebody, and the argument is
+# about who and when.
+id: the_call
+world: stillwater
+title: The call
+premise: >-
+  It has been said out loud with the one person who would act on it
+  standing right there.
+opening: >-
+  Ten to eleven. The handset is off its cradle on the desk and nobody
+  has dialled anything. June has her coat on and has not put an arm in
+  it. Halvard has been standing at the window for four minutes looking
+  at a view that is entirely black. The folder is open at September.
+mode: sandbox
+cast:
+  - cas
+  - halvard
+  - june
+starting_positions:
+  cas: control_room
+  halvard: control_room
+  june: control_room
+start_time: 2024-11-19T22:50:00
+turn_budget: 6
+max_consecutive_agent_turns: 3

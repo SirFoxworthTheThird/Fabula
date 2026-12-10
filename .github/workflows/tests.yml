@@ -1,0 +1,35 @@
+# The suite is the project's main defence — the reachability guards in
+# tests/test_reachable.py and the door in tests/test_door.py only protect
+# anything if they run without somebody remembering to run them.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The floor pyproject declares, and the newest it has been run on.
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      # No key in the environment, on purpose: every test runs against
+      # FakeLLM or a scripted model, and none may reach a provider.
+      - run: python -m pytest -q
+
+  lint:
+    # Only the rules that find bugs: undefined and unused names, and a closure
+    # that captures a loop variable. Style is not checked, deliberately.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check --isolated --select F,B023 fabula tools tests

@@ -1,0 +1,279 @@
+"""A second world, and what building one found.
+
+Everything in this project was tested against ashgrove: a warm house,
+two mutually audible rooms, one secret, one person holding it. That is a
+shape, and code fitted to one shape looks general until a second one
+arrives. `winterlight` is a cold building on a plateau — a chain of four
+rooms, one of them one-way, and two secrets held by two different people
+from each other as much as from anyone.
+
+The generic guards at the bottom of this file apply to every world in
+the repo, present and future. One of them is the test that would have
+caught the bug where Maria's persona named the music box while she said
+she did not know about it.
+"""
+
+import pytest
+
+from fabula.llm import FakeLLM
+from fabula.inspect import complaints
+from fabula.loader import load_scenario
+from fabula.memory import project
+from fabula.session import Session
+
+from fabula.shelf import SHIPPED as WORLDS  # noqa: E402
+WINTERLIGHT = WORLDS / "winterlight"
+
+FLIGHT = "the first flight has slipped to December"
+FUEL = "I bled six hundred litres out of the reserve tank in June"
+
+
+@pytest.fixture
+def station():
+    return load_scenario(WINTERLIGHT, "the_long_dark")
+
+
+def seen_by(character, events, world):
+    return project(character, events, world, initial_location=character.location_id)
+
+
+def test_the_station_loads_with_two_holders_and_a_player(station):
+    world, characters, scene = station
+
+    holders = {c.id: c.protects for c in characters.values() if c.protects}
+    assert holders == {"ilse": ["the_flight"], "yusuf": ["the_fuel"]}
+    assert [c.id for c in characters.values() if c.is_user] == ["ana"]
+    assert len(scene.cast) == 4  # one more agent than ashgrove has
+
+
+def test_a_room_you_can_listen_into_but_not_out_of(station):
+    """Edges are directed. The mess lists the generator shed, so from the
+    mess you hear it; the shed lists nothing, because inside it the
+    engine is all there is to hear. Nothing in the first world ever asked
+    the perception model to do this."""
+    world, _, _ = station
+
+    assert world.distance("mess", "generator") == 1
+    assert world.distance("generator", "mess") == -1
+    assert world.distance("generator", "radio") == -1
+
+
+def test_the_chain_puts_two_rooms_between_people(station):
+    """Ashgrove has two rooms, so every pair is adjacent and a distance
+    of two was never exercised."""
+    world, _, _ = station
+
+    assert world.distance("bunkroom", "radio") == 2
+    assert world.distance("mess", "radio") == 1
+
+
+def test_what_reaches_whom_across_the_chain(station):
+    """The whole topology in one assertion. Ana in the mess is the hub;
+    Yusuf in the shed hears nothing from anywhere, a shout included."""
+    world, characters, scene = station
+    session = Session.open(WINTERLIGHT, "the_long_dark", llm=FakeLLM())
+    build = session.director.build_event
+
+    events = [
+        session.store.append_event(
+            build("utterance", "ana", "mess", "Has anyone seen Ilse?", audibility="building")
+        ),
+        session.store.append_event(
+            build("action", "yusuf", "generator", "drops a spanner", audibility="adjacent")
+        ),
+        session.store.append_event(
+            build("utterance", "ilse", "radio", "Winterlight, go ahead.", audibility="adjacent")
+        ),
+    ]
+    log = session.store.get_events(session.scene.id)
+
+    # Numbered by the three events this test made, not by their place in
+    # the log — the scene opens with a line of its own before them.
+    said = {event.seq: index for index, event in enumerate(events, start=1)}
+
+    def perceived(character_id):
+        character = session.characters[character_id]
+        return {
+            said[p.event.seq]: p.perception
+            for p in seen_by(character, log, session.world)
+            if p.event.seq in said
+        }
+
+    # from the mess (building) | from the shed (adjacent) | from the radio (adjacent)
+    assert perceived("ana") == {1: "full", 2: "degraded", 3: "degraded"}
+    assert perceived("ilse") == {1: "degraded", 3: "full"}
+    assert perceived("nadia") == {1: "degraded"}          # two rooms from the radio: nothing
+    assert perceived("yusuf") == {2: "full"}              # sealed in with the engine
+
+
+def test_neither_holder_learns_the_others_secret(station):
+    """The structural point of a second world. Ashgrove's asymmetry runs
+    one way; here two people are each keeping something, and the engine
+    has to hold both directions at once."""
+    session = Session.open(WINTERLIGHT, "the_long_dark", llm=FakeLLM())
+    build = session.director.build_event
+    session.store.append_event(build("utterance", "ilse", "radio", FLIGHT))
+    session.store.append_event(build("utterance", "yusuf", "generator", FUEL))
+    log = session.store.get_events(session.scene.id)
+
+    def context(character_id):
+        return session.director.contexts.for_character(
+            session.characters[character_id], log
+        ).lower()
+
+    assert "reserve tank" not in context("ilse")      # she never hears his
+    assert "slipped to december" not in context("yusuf")  # he never hears hers
+    for outsider in ("ana", "nadia"):
+        assert "reserve tank" not in context(outsider)
+        assert "slipped to december" not in context(outsider)
+
+
+def test_the_shed_is_a_room_nothing_enters_not_one_nothing_leaves(station):
+    """Worth being exact about, because the obvious reading is wrong.
+    The one-way edge means Yusuf hears nothing from anywhere — but the
+    mess still hears *him*, because the mess is the end that has the
+    edge. He can be overheard and cannot overhear, which is the better
+    version dramatically: Ana can half-hear him working and he has no
+    idea she is there.
+    """
+    session = Session.open(WINTERLIGHT, "the_long_dark", llm=FakeLLM())
+    build = session.director.build_event
+    carrying = session.store.append_event(
+        build("action", "yusuf", "generator", "squares up the drums", audibility="building")
+    )
+    shout = session.store.append_event(
+        build("utterance", "ana", "mess", "Yusuf? Are you through there?", audibility="building")
+    )
+    log = session.store.get_events(session.scene.id)
+
+    def perceived(character_id):
+        return {
+            p.event.seq: p.perception
+            for p in seen_by(session.characters[character_id], log, session.world)
+        }
+
+    assert perceived("ana")[carrying.seq] == "degraded"   # she hears him working
+    assert shout.seq not in perceived("yusuf")            # he does not hear her at all
+    assert perceived("yusuf") == {carrying.seq: "full"}
+
+
+def test_a_quiet_act_in_the_shed_reaches_nobody(station):
+    """And at ordinary room audibility it does not carry at all — which
+    is what makes the shed the place to do something you would rather
+    nobody saw."""
+    session = Session.open(WINTERLIGHT, "the_long_dark", llm=FakeLLM())
+    quiet = session.store.append_event(
+        session.director.build_event(
+            "action", "yusuf", "generator",
+            "squares up the drums so the gap does not read from the doorway",
+        )
+    )
+    log = session.store.get_events(session.scene.id)
+
+    def saw_it(character_id):
+        return [
+            p for p in seen_by(session.characters[character_id], log, session.world)
+            if p.event.seq == quiet.seq
+        ]
+
+    for other in ("ana", "ilse", "nadia"):
+        assert saw_it(other) == []
+    assert len(seen_by(session.characters["yusuf"], log, session.world)) == 1
+
+
+def test_the_arc_is_over_only_when_both_things_are_in_the_room():
+    """Two secrets, so the scene is not over while either is still held.
+    The first world never needed to say this, and the trigger vocabulary
+    could not express it until it did."""
+    session = Session.open(WINTERLIGHT, "the_manifest", llm=FakeLLM())
+    build = session.director.build_event
+
+    assert session.scene.end_condition == {"fact_spoken": ["the_flight", "the_fuel"]}
+    assert session.ended() is False
+
+    session.store.append_event(build("utterance", "ilse", "mess", FLIGHT))
+    assert session.ended() is False  # one of two is not an ending
+
+    session.store.append_event(build("utterance", "yusuf", "mess", FUEL))
+    assert session.ended() is True
+
+
+def test_the_arc_seats_everyone_at_one_table():
+    world, characters, scene = load_scenario(WINTERLIGHT, "the_manifest")
+
+    assert set(scene.starting_positions.values()) == {"mess"}
+    assert set(scene.cast) == set(scene.starting_positions)
+
+
+def test_a_scene_can_start_with_everyone_out_of_earshot():
+    """Ashgrove's opener seats the player beside the person with the
+    secret. This one starts her alone in the middle of a chain."""
+    world, characters, scene = load_scenario(WINTERLIGHT, "the_long_dark")
+
+    positions = {cid: characters[cid].location_id for cid in scene.cast}
+    assert len(set(positions.values())) == 4  # nobody starts with anybody
+
+
+# --- Guards that hold for every world in the repo, not just this one ---
+
+ALL_WORLDS = sorted(p.parent for p in WORLDS.glob("*/world.yaml"))
+
+
+@pytest.mark.parametrize("world_dir", ALL_WORLDS, ids=lambda p: p.name)
+def test_every_shipped_world_is_playable(world_dir):
+    """Every rule a world has to satisfy, applied to every world in the
+    repo. They used to live here as four parametrised tests over the
+    shipped worlds, which enforced them exactly as often as somebody
+    remembered to run pytest — fine while every world was written by
+    hand and read by a person, and useless the moment one arrives from
+    anywhere else. They are `fabula.inspect` now, and what each is for
+    is written there. What is broken when one is broken is in
+    `test_inspect.py`.
+    """
+    assert complaints(world_dir) == []
+
+
+def test_only_the_cast_is_in_the_scene(tmp_path):
+    """`cast` was decorative. Every character in the world was handed to
+    the director, so one authored for a single scene took turns in every
+    scene the world had — bidding, forming beliefs, showing up in
+    `present()`. A list you write and the engine ignores is worse than no
+    list at all.
+    """
+    import shutil
+
+    import yaml
+
+    world_dir = tmp_path / "winterlight"
+    shutil.copytree(WINTERLIGHT, world_dir)
+    scene_file = world_dir / "scenes" / "the_manifest.yaml"
+    scene = yaml.safe_load(scene_file.read_text(encoding="utf-8"))
+    scene["cast"] = ["ilse", "ana"]
+    scene["starting_positions"] = {"ilse": "mess", "ana": "mess"}
+    scene_file.write_text(yaml.safe_dump(scene), encoding="utf-8")
+
+    session = Session.open(world_dir, "the_manifest", llm=FakeLLM())
+    session.say("Is anyone else here?")
+
+    assert sorted(session.characters) == ["ana", "ilse"]
+    acted = {e.actor_id for e in session.store.get_events(session.scene.id) if e.actor_id}
+    assert acted <= {"ana", "ilse"}
+    assert [c.id for c in session.present()] == ["ilse"]
+
+
+def test_a_scene_that_casts_a_stranger_is_refused(tmp_path):
+    """Silently dropping an unknown id would make a typo look like a
+    character who simply never speaks."""
+    import shutil
+
+    import yaml
+
+    world_dir = tmp_path / "winterlight"
+    shutil.copytree(WINTERLIGHT, world_dir)
+    scene_file = world_dir / "scenes" / "the_manifest.yaml"
+    scene = yaml.safe_load(scene_file.read_text(encoding="utf-8"))
+    scene["cast"] = ["ilse", "ana", "yusuff"]  # typo
+    scene_file.write_text(yaml.safe_dump(scene), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="unknown character"):
+        Session.open(world_dir, "the_manifest", llm=FakeLLM())
