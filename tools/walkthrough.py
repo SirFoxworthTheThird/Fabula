@@ -36,7 +36,7 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
-def _serve(port: int, home: Path):
+def _serve(port: int, home: Path, pinned: bool = True):
     import uvicorn
 
     from fabula.api import create_app
@@ -44,7 +44,7 @@ def _serve(port: int, home: Path):
     from fabula.shelf import SHIPPED
 
     app = create_app(
-        worlds_root=SHIPPED, llm=FakeLLM(),
+        worlds_root=SHIPPED, llm=FakeLLM() if pinned else None,
         library_root=home / "stories", settings_path=home / "settings.json",
     )
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
@@ -54,6 +54,86 @@ def _serve(port: int, home: Path):
             return server
         time.sleep(0.05)
     raise SystemExit("the service did not start")
+
+
+def _a_local_model() -> int:
+    """Something on this machine answering the model list the way Ollama
+    does. Asked for the list and nothing else: the first-run journey
+    chooses a model and never starts a story on it."""
+    import json
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Models(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = json.dumps({"data": [{"id": "qwen2.5:3b"}]}).encode()
+            self.send_response(200 if self.path == "/v1/models" else 404)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Models)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_address[1]
+
+
+def first_run(browser, out: Path, check) -> None:
+    """A new player: no key anywhere, a model running on this machine,
+    and a name they have played as before."""
+    import json
+    import os
+
+    from fabula import local
+    from fabula.llm import _KEY_ENV_VARS
+
+    print("the first run")
+    hidden = {name: os.environ.pop(name) for name in _KEY_ENV_VARS if name in os.environ}
+    home = Path(tempfile.mkdtemp())
+    (home / "settings.json").write_text(json.dumps({"player_name": "Wren"}))
+    local.KNOWN = (("Ollama", _a_local_model()),)
+    port = _free_port()
+    server = _serve(port, home, pinned=False)
+    try:
+        page = browser.new_page(viewport={"width": 900, "height": 1000})
+        page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+        panel = page.locator("#first-run")
+        check(panel.is_visible(), "a new player is asked to choose who answers")
+        choice = page.get_by_role("button", name="qwen2.5:3b — Ollama")
+        try:
+            choice.wait_for(timeout=5000)
+            found = True
+        except Exception:
+            found = False
+        check(found, "a model running on this machine is offered")
+        page.screenshot(path=str(out / "0-first-run.png"), full_page=True)
+
+        page.get_by_text("The dinner", exact=True).first.click()
+        page.get_by_role("button", name="Begin").click()
+        page.wait_for_timeout(500)
+        check(
+            not page.locator("#say").is_visible()
+            and "choose a model" in page.locator("body").inner_text(),
+            "a story is refused rather than played on placeholder text",
+        )
+
+        if found:
+            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            page.get_by_role("button", name="qwen2.5:3b — Ollama").click()
+            try:
+                panel.wait_for(state="hidden", timeout=5000)
+                chosen = True
+            except Exception:
+                chosen = False
+            check(chosen, "one click chooses it")
+            kept = json.loads((home / "settings.json").read_text())
+            check(kept.get("model") == "openai/qwen2.5:3b", "and it is saved as the model")
+            check(kept.get("player_name") == "Wren", "without forgetting who you play as")
+        page.close()
+    finally:
+        server.should_exit = True
+        os.environ.update(hidden)
 
 
 def walk(out: Path, chromium: str | None = None) -> list[str]:
@@ -88,6 +168,7 @@ def walk(out: Path, chromium: str | None = None) -> list[str]:
         # Playwright's own browser by default; a path when the machine has
         # a Chromium already and the versions do not line up.
         browser = p.chromium.launch(executable_path=chromium) if chromium else p.chromium.launch()
+        first_run(browser, out, check)
         page = browser.new_page(viewport={"width": 900, "height": 1000})
 
         print("the shelf")

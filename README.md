@@ -26,15 +26,17 @@ fabula
 git+…` works too). `fabula` opens the app in a browser, with your stories on top and the
 worlds underneath. `fabula --terminal` plays the same stories in words.
 
-Set a key for whichever provider you use. Without one you get placeholder text and a
-warning:
+The first time, the shelf asks who answers. If a model is already running on this machine
+(Ollama, LM Studio, a llama.cpp server), it is offered as a single click, and it needs no
+key. For a hosted model, set the key for whichever provider you use and restart:
 
 ```bash
 export OPENAI_API_KEY=...   # or ANTHROPIC_API_KEY, GEMINI_API_KEY, …
 ```
 
-Choose the model in the settings panel on the shelf, or pass `--model` and `--api-base`
-for a single run. Your key is read only from the environment. The app never stores it.
+No story opens until something real would answer. You can change the model any time in
+the panel on the shelf, or pass `--model` and `--api-base` for a single run. Your key is
+read only from the environment. The app never stores it.
 
 ## What is on the shelf
 

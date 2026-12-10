@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
+from fabula import local
 from fabula.service import Service, service
 from fabula.settings import Settings, describe
 from fabula.wire import NewSettings
@@ -32,6 +33,23 @@ def read_settings(svc: Service = Depends(service)) -> dict:
     environment can and cannot reach. Never a credential: the keys
     this reports are names, and their values are not read here."""
     return dict(describe(svc.settings), pinned=svc.pinned)
+
+
+@router.get("/settings/local")
+def local_models(request: Request) -> dict:
+    """Models already running on this machine, offered as choices.
+
+    Only asked for when the shelf has no model to offer, so a player who
+    has one set never pays for the look. The app's own port is skipped:
+    it serves an OpenAI-compatible list of its own, and a story engine is
+    not a model for a story engine.
+    """
+    own = request.url.port or (443 if request.url.scheme == "https" else 80)
+    found = local.find(skip_ports=(own,))
+    return {
+        "servers": [found_one.server for found_one in found],
+        "choices": [choice for found_one in found for choice in found_one.choices()],
+    }
 
 
 @router.put("/settings")
