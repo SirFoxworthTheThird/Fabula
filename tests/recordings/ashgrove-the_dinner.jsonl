@@ -1,0 +1,41 @@
+{"fabula_recording": 1, "world": "ashgrove", "scene": "the_dinner", "script": ["Tomás, you have been quiet all evening.", "What happened to Grandma's music box?", "/look", "/go study", "/wait", "/go kitchen", "/look"], "interpret": true, "model": "openai/qwen", "fabula": "0.1.0"}
+{"key": "place:kitchen", "asked": "bdc0fd84ae9519239349b301", "reply": "The kitchen is warm, the only room in the house where someone actually sits. A long scrubbed table, a kettle, and their grandmother's things on the mantel above the stove. The back door with its glass panel opens to a courtyard of faded green grass."}
+{"key": "tomas", "asked": "3a7360cdcb78f310ae4acb28", "reply": "I swear I didn't do it, Elena."}
+{"key": "interpret:tomas", "asked": "047c164b83e70907cc0ad90f", "reply": "Tomás now thinks that Elena is suspicious of the music box incident and might start asking Maria about it."}
+{"key": "interpret:tomas", "asked": "a22f60c5d798da00acfabd17", "reply": "Tomás now thinks Elena is suspicious of him because she noticed he was quiet all evening and saw the warmth in the kitchen where they often sit together."}
+{"key": "tomas", "asked": "598fb1bbbfdaaafdfb77c5f5", "reply": "I know you didn't, but Maria is going to find out eventually."}
+{"key": "interpret:tomas", "asked": "00506743805f98e561f3a7c6", "reply": "Tomás now thinks that Elena is suspecting him of knocking over the music box, despite his reassurances."}
+{"key": "pressure:maria_comes_through", "asked": "e5b0bf57525fbe41837de39f", "reply": "Maria stops mid-step, her face a mix of frustration and concern, as she spots the half-written letters on the dining table."}
+{"key": "interpret:tomas", "asked": "998dd667579f745f3bfa8a87", "reply": "Tomás thinks Maria has seen the half-written letters on the dining table and is planning to tell their mother."}
+{"key": "interpret:maria", "asked": "fdd881fe44221173319310de", "reply": "Maria now thinks the household is in disarray, with unfinished business left for her to sort out."}
+{"key": "tomas", "asked": "686864023fac0eedbe30d98b", "reply": "I didn't do it, Maria."}
+{"key": "interpret:tomas", "asked": "eb3bb2d560c4287c97ecff53", "reply": "Tomás now thinks Maria spotted the half-written letters on the dining table and suspects he tried to cover up his involvement in breaking their grandmother's music box."}
+{"key": "interpret:maria", "asked": "8b45c1b526b7ac099b2b2698", "reply": "Maria now thinks that one of her siblings must have been careless and left unfinished letters on the dining table, causing her to stop in confusion."}
+{"key": "interpret:tomas", "asked": "9b31d9d9bbc76a6bbe2aca6f", "reply": "Tomás now thinks Maria has noticed the half-written letters on the dining table and suspects something is amiss with their grandmother's music box."}
+{"key": "interpret:maria", "asked": "d21355253d99986d56b03b53", "reply": "Maria now thinks someone has tampered with Grandma's music box and is hiding from her, as she furrows her brow at the dining table."}
+{"key": "classify:elena", "asked": "847d61a6926115c6d22b1143", "reply": "{\"reports_telling\": false}"}
+{"key": "withhold:tomas", "asked": "da8add49aeffa66f32a8a50b", "reply": "Tomás waves a hand in dismissal, as if addressing the countertop instead of the questioner."}
+{"key": "interpret:maria", "asked": "40568569886c7b9d5fa25ba3", "reply": "Maria now thinks Tomás is trying to cover something up, possibly regarding Grandma's music box."}
+{"key": "maria", "asked": "c29c2a43ece94595e48c42e7", "reply": "0.0 | Maria remains in the study, her focus still on the half-written letters as she processes Tomás's denial and Elena's inquiry about Grandma's music box."}
+{"key": "__narrator__", "asked": "26d35b46df165b2878d7af13", "reply": "Maria looks away, her hand hovering near the edge of a bowl on the counter."}
+{"key": "interpret:tomas", "asked": "50471f186817722804bef542", "reply": "Tomás now thinks Maria suspects him of breaking Grandma's music box and is trying to make him admit it."}
+{"key": "interpret:maria", "asked": "7eb8955984ef00d6fe0e3bb7", "reply": "Maria thinks Tomás is dismissing her suspicion that he took Grandma's music box, as she continues to search for it."}
+{"key": "maria", "asked": "ab84fb74da602c2e8b8d3fec", "reply": "I should have caught this earlier."}
+{"key": "interpret:tomas", "asked": "e29178349a8e19c8eb9419c4", "reply": "Tomás now thinks Maria has noticed the music box and is planning to tell their mother about it."}
+{"key": "interpret:maria", "asked": "eab7aa48e4103edb3a1603d3", "reply": "Maria now thinks she should have paid closer attention to Grandma's music box before it was too late."}
+{"key": "interpret:tomas", "asked": "366ba76d9432fc277a9bb336", "reply": "Tomás now thinks Maria is hiding something, likely the music box incident, as she looks away and murmurs to herself."}
+{"key": "interpret:maria", "asked": "dc08525f0857db3f41711f23", "reply": "Maria thinks Tomás is dismissing someone with a wave, while she contemplates the bowl on the counter and regrets not addressing something earlier."}
+{"key": "interpret:tomas", "asked": "d67c145c3743ca241766b4e0", "reply": "Maria is about to clean up the music box shards from earlier, while Elena searches for something in the study."}
+{"key": "interpret:maria", "asked": "ea741969f1d3d55fa98af3db", "reply": "Maria now thinks Elena has come to the study and is looking for something important."}
+{"key": "place:study", "asked": "cd493cf829eabaab7d17bef9", "reply": "The study is dimly lit, its walls lined with shelves of forgotten papers. The desk under the window holds scattered letters in date order. The chairs are unused, their upholstery soft and worn from neglect."}
+{"key": "pressure:mother_calls_from_upstairs", "asked": "bbaa711f330daa8c4c449b96", "reply": "The silence in the kitchen grows heavy as their mother's voice trails off, and Elena feels a chill run down her spine."}
+{"key": "pressure:mother_calls_from_upstairs", "asked": "bbaa711f330daa8c4c449b96", "reply": "The heavy wooden cabinets groaned as someone shifted their weight against them. The stale smell of uncooked vegetables lingered in the air, making Elena's nose wrinkle slightly."}
+{"key": "interpret:tomas", "asked": "63a85c5c6def0f61b6090bf9", "reply": "Tomás now thinks Elena went to the study, heard something and left without him knowing."}
+{"key": "interpret:maria", "asked": "df2242ea6eabf163ae35e7f0", "reply": "Maria now thinks Elena went to the study through a door somewhere near it, and footsteps are fading away inside."}
+{"key": "interpret:tomas", "asked": "7060463b967be9341ca876fb", "reply": "What Tomás now thinks is going on: Elena accessed the study, possibly to hide something from them."}
+{"key": "interpret:maria", "asked": "e4e2e61c33a707a6f0f82d11", "reply": "Maria now thinks Elena went through a door near the study, then footsteps faded as Elena came in from there."}
+{"key": "place:kitchen", "asked": "bdc0fd84ae9519239349b301", "reply": "The kitchen is warm, with the only room in the house where anyone sits. A long scrubbed table stands by a kettle, and the back door's glass panel allows light into its corner."}
+{"key": "interpret:tomas", "asked": "4cdf1443b614af0ee48828b9", "reply": "Tomás now thinks Elena is in the kitchen, possibly cleaning up after an argument with their mother."}
+{"key": "interpret:maria", "asked": "29867181088b0f7b291690fd", "reply": "Maria now thinks Elena came in from the study, heard something and is checking on what happened before dinner."}
+{"key": "pressure:mother_calls_from_upstairs", "asked": "bbaa711f330daa8c4c449b96", "reply": "The question lingers in the air, longer than it should be, as Elena's mother continues to search without finding them."}
+{"key": "pressure:mother_calls_from_upstairs", "asked": "bbaa711f330daa8c4c449b96", "reply": "The question lingers, echoing slightly through the narrow kitchen before settling back into silence, and Elena's mother turns to the fridge as if searching for an answer."}

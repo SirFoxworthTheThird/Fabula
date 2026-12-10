@@ -283,6 +283,19 @@ for the browser checks, now `tools/walkthrough.py`: it opens the app in Chromium
 fake model, walks the journeys that have broken before, and exits non-zero if one fails.
 Measuring is part of the project, and its tools live in it.
 
+The fourth tool is **real prose kept as a fixture.** `fabula-playtest --record` writes down a
+real model's answers (replies only, never prompts, endpoints or keys) and `--replay`
+plays them back offline. `tests/test_recorded.py` replays everything in
+`tests/recordings`, which are two scenes on a local Qwen2.5-3B at about 8 KB each. The
+first replay found a bug on its first run: pressure prose was never checked by the guards
+every other narration passes, and a 3B had the mother calling upstairs rendered as *the
+player* shouting a line she never said. FakeLLM could not have shown it, because its text
+names nobody. Know what a replay cannot do: the model never re-reads the prompt, so a
+leak *through a prompt* is invisible to it. It tests everything deterministic that runs
+on what a model sends back. Re-record after changing when calls are made (the test
+tolerates 10% unanswered) and read the transcript while you are there. Both times so
+far, reading it found something.
+
 ## What the rest of the shelf has
 
 Measured against the category rather than against the spec, three things were missing and
