@@ -85,10 +85,23 @@ async def say(session_id: str, body: Say, svc: Service = Depends(service)) -> li
 
 @router.post("/sessions/{session_id}/move", response_model=list[StreamEvent])
 async def move(session_id: str, body: Move, svc: Service = Depends(service)) -> list[StreamEvent]:
+    """Walk somewhere.
+
+    Somewhere on the map, by id. Or, in a world that lets the map grow,
+    somewhere that is not on it yet, by name: the terminal could always
+    walk into a corridor nobody wrote down, and the browser drew buttons
+    for the rooms an author wrote and nothing else — so `discover_rooms`
+    shipped in ardenhall and nobody playing it in the app could reach it.
+    """
     entry = svc.get_live(session_id)
-    if body.room not in entry.session.world.rooms:
-        raise HTTPException(status_code=400, detail=f"no room {body.room!r} in this world")
-    return await svc.act(session_id, lambda session: session.move(body.room))
+    world = entry.session.world
+    wanted = body.room.strip()
+    if wanted not in world.rooms and not world.discover_rooms:
+        raise HTTPException(status_code=400, detail=f"no room {wanted!r} in this world")
+    try:
+        return await svc.act(session_id, lambda session: session.move(wanted))
+    except ValueError as nowhere:
+        raise HTTPException(status_code=400, detail=str(nowhere))
 
 
 @router.post("/sessions/{session_id}/wait", response_model=list[StreamEvent])
@@ -140,9 +153,19 @@ async def regenerate(session_id: str, svc: Service = Depends(service)) -> list[S
     entry = svc.get_live(session_id)
     if not entry.session.can_regenerate():
         raise HTTPException(status_code=409, detail="nothing has been played yet")
-    perceived = await run_in_threadpool(lambda s: s.regenerate(), entry.session)
+    # The retake reuses the discarded take's sequence numbers, so the
+    # client has to drop the old lines before the new ones start arriving
+    # rather than after — or it would take each new line for one it has
+    # already shown.
+    from_seq = entry.session.turn_started_at
+    entry.publish([Retake(from_seq=from_seq)])
+    try:
+        perceived = await run_in_threadpool(lambda s: s.regenerate(), entry.session)
+    except BaseException:
+        entry.withdraw(from_seq)
+        raise
     events = to_stream_events(entry.session, perceived)
-    entry.publish([Retake(from_seq=entry.session.turn_started_at), *events])
+    entry.finish(events)
     return events
 
 

@@ -211,3 +211,68 @@ def test_connect_is_the_engine_deciding_not_a_model():
 
     assert world.rooms["library"].adjacent == {"hall": "adjacent"}
     assert world.rooms["hall"].adjacent == {"library": "adjacent"}
+
+
+# --- from the browser --------------------------------------------------------
+#
+# `discover_rooms` shipped in ardenhall, and the browser drew buttons for the
+# rooms an author wrote and nothing else: nobody playing it in the app could
+# ever walk somewhere that was not on the map.
+
+
+@pytest.fixture
+def app(tmp_path):
+    import shutil
+
+    from fastapi.testclient import TestClient
+
+    from fabula.api import create_app
+
+    worlds = tmp_path / "worlds"
+    for world in ("ardenhall", "ashgrove"):
+        shutil.copytree(WORLDS / world, worlds / world)
+    with TestClient(create_app(
+        worlds, llm=FakeLLM(),
+        library_root=tmp_path / "stories", settings_path=tmp_path / "settings.json",
+    )) as client:
+        yield client
+
+
+def _start(client, world: str, scene: str) -> dict:
+    return client.post("/stories", json={"world": world, "scene": scene}).json()
+
+
+def test_the_browser_is_told_which_worlds_have_more_than_the_map(app):
+    assert _start(app, "ardenhall", "arrival")["can_discover"] is True
+    assert _start(app, "ashgrove", "the_dinner")["can_discover"] is False
+
+
+def test_somewhere_nobody_wrote_down_can_be_walked_into_from_the_browser(app):
+    session_id = _start(app, "ardenhall", "arrival")["session_id"]
+
+    moved = app.post(f"/sessions/{session_id}/move", json={"room": "the old library"})
+
+    assert moved.status_code == 200
+    state = app.get(f"/sessions/{session_id}").json()
+    assert state["location"] == slug("the old library")
+    assert state["location_name"] == "the old library"
+    assert slug("the old library") in {room["id"] for room in state["rooms"]}, (
+        "and it is on the map from now on"
+    )
+
+
+def test_a_house_with_two_rooms_still_has_no_library(app):
+    session_id = _start(app, "ashgrove", "the_dinner")["session_id"]
+
+    refused = app.post(f"/sessions/{session_id}/move", json={"room": "the library"})
+
+    assert refused.status_code == 400
+    assert "the_library" not in {r["id"] for r in app.get(f"/sessions/{session_id}").json()["rooms"]}
+
+
+def test_a_place_has_to_be_called_something_and_not_a_paragraph(app):
+    session_id = _start(app, "ardenhall", "arrival")["session_id"]
+
+    for wanted in ("", "x" * 61):
+        refused = app.post(f"/sessions/{session_id}/move", json={"room": wanted})
+        assert refused.status_code == 422, wanted

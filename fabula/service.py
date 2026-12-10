@@ -40,16 +40,17 @@ from fabula.wire import (
 CARD_BYTES = 8 * 1024 * 1024
 
 
-async def bounded(request: Request, limit: int) -> bytes:
+async def bounded(request: Request, limit: int, what: str = "a card") -> bytes:
     """The request body, refusing it rather than reading past `limit`."""
+    too_large = f"that file is too large to be {what}"
     declared = request.headers.get("content-length")
     if declared is not None and declared.isdigit() and int(declared) > limit:
-        raise HTTPException(status_code=413, detail="that file is too large to be a card")
+        raise HTTPException(status_code=413, detail=too_large)
     chunks, total = [], 0
     async for chunk in request.stream():
         total += len(chunk)
         if total > limit:
-            raise HTTPException(status_code=413, detail="that file is too large to be a card")
+            raise HTTPException(status_code=413, detail=too_large)
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -62,6 +63,9 @@ class LiveSession:
     """
 
     def __init__(self, session: Session):
+        # What has gone out on the stream during the action in progress,
+        # by seq — checked against what the action returns once it is over.
+        self.shown: dict[int, StreamEvent] = {}
         self.session = session
         self.subscribers: list[asyncio.Queue[StreamEvent]] = []
         # The loop the queues belong to, learned when somebody subscribes.
@@ -71,6 +75,75 @@ class LiveSession:
         # client that connects in the gap is told to keep waiting rather
         # than told the room has finished.
         self.busy = False
+
+    @property
+    def session(self) -> Session:
+        return self._session
+
+    @session.setter
+    def session(self, session: Session) -> None:
+        # A new scene is a new session over the same store, and the store
+        # has one listener: it has to move with the story.
+        self._session = session
+        session.follow(self.early)
+
+    def early(self, projected) -> None:
+        """One thing the player perceived, sent the moment it is in the log
+        rather than when the whole turn is over. On the turn's own thread.
+
+        Nobody listening costs nothing: the projection is skipped, and a
+        stream that connects mid-turn catches up from the log anyway.
+        """
+        if not self.subscribers or self.loop is None:
+            return
+        for frame in to_stream_events(self.session, [projected]):
+            self.shown[frame.seq] = frame
+            self.publish_soon(frame)
+
+    def finish(self, events: list[StreamEvent]) -> None:
+        """The action is over: send whatever did not go out as it happened.
+
+        What went out early was the same projection of the same event, so
+        normally this is only what nobody was listening for. If the
+        projection of something already shown has changed since — a room
+        filled in once somebody walked into it — the transcript is taken
+        back to there and sent again, rather than left disagreeing with
+        what a reconnect would show.
+        """
+        shown, self.shown = self.shown, {}
+        changed = [e.seq for e in events if e.seq in shown and shown[e.seq] != e]
+        if not changed:
+            self._send([e for e in events if e.seq not in shown])
+            return
+        # Something perceived on the way that the action does not hand
+        # back is still something that happened, so it is sent again too.
+        since = min(changed)
+        merged = {**shown, **{e.seq: e for e in events}}
+        self._send([Retake(from_seq=since)])
+        self._send(
+            [merged[seq] for seq in sorted(merged) if seq >= since or seq not in shown]
+        )
+
+    def withdraw(self, from_seq: int) -> None:
+        """The action failed and was rolled back: whatever of it went out
+        early did not happen."""
+        if self.shown:
+            self.shown = {}
+            self._send([Retake(from_seq=from_seq)])
+
+    def _send(self, frames: list) -> None:
+        # From the loop's own thread the queues can be touched directly —
+        # and anything the turn's thread sent early is already ahead of
+        # this, because it was scheduled before the turn handed back. With
+        # no loop at all there is nobody to race, and nothing was early.
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            if self.loop is not None:
+                for frame in frames:
+                    self.publish_soon(frame)
+                return
+        self.publish(frames)
 
     @property
     def story_id(self) -> str | None:
@@ -243,12 +316,13 @@ class Service:
         entry.busy = True
         from_seq = entry.session.store.next_seq(entry.session.scene.id)
         try:
-            for frame in to_stream_events(entry.session, entry.session.raise_curtain()):
-                entry.publish_soon(frame)
+            entry.finish(to_stream_events(entry.session, entry.session.raise_curtain()))
         except ModelUnavailable as failure:
+            entry.shown = {}
             entry.publish_soon(Retake(from_seq=from_seq))
             entry.publish_soon(Trouble(detail=f"the model did not answer: {failure}"))
         except Exception as failure:
+            entry.shown = {}
             entry.publish_soon(Retake(from_seq=from_seq))
             entry.publish_soon(Trouble(detail=f"the scene did not open: {failure}"))
         finally:
@@ -298,6 +372,7 @@ class Service:
             location_name=session.world.room_name(here),
             present=[Named(id=c.id, name=c.name) for c in session.present()],
             rooms=[Named(id=r.id, name=r.name) for r in session.world.rooms.values()],
+            can_discover=session.world.discover_rooms,
             things=[Named(id=i.id, name=i.name) for i in session.items_here()],
             story_time=events[-1].story_time if events else session.scene.start_time,
             cast=list(session.scene.cast),
@@ -310,7 +385,8 @@ class Service:
 
     async def act(self, session_id: str, operation) -> list[StreamEvent]:
         """Run one blocking engine operation and fan its POV out to
-        anyone streaming."""
+        anyone streaming — each event as it happens, and whatever is left
+        once it is over."""
         entry = self.get_live(session_id)
         try:
             perceived = await run_in_threadpool(operation, entry.session)
@@ -318,9 +394,13 @@ class Service:
             # The take was rolled back, so the scene is exactly where it
             # was and the client can send the same line again. 502: the
             # thing upstream of us failed, not the request.
+            entry.withdraw(entry.session.turn_started_at)
             raise HTTPException(status_code=502, detail=f"the model did not answer: {failure}")
+        except BaseException:
+            entry.withdraw(entry.session.turn_started_at)
+            raise
         events = to_stream_events(entry.session, perceived)
-        entry.publish(events)
+        entry.finish(events)
         return events
 
     def card(self, card) -> StoryOut:

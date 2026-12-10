@@ -293,6 +293,8 @@
     cursor: pointer;
   }
   .more:hover { color: var(--ink-dim); }
+  a.share { display: inline-block; text-decoration: none; margin-left: 18px; }
+  .cards + a.share { margin-left: 0; }
 
   /* A saved story: the card is the thing you press, delete is a quiet
      afterthought beside it rather than a second offer. */
@@ -466,6 +468,10 @@
     transition: opacity .12s, color .12s, border-color .12s;
   }
   .line:hover .undo, .line .undo:focus { opacity: 1; }
+  /* Lines now arrive while the turn that wrote them is still running, and
+     taking the scene back to one of them would wait for the turn and then
+     pull the transcript out from under it. Not until the room is done. */
+  body.busy .line .undo { display: none; }
   .line .undo:hover { color: var(--ink); border-color: var(--accent-dim); }
   @keyframes settle {
     from { opacity: 0; transform: translateY(4px); }
@@ -715,6 +721,19 @@
   /* So the room buttons lay out with the label rather than inside a box
      of their own. */
   .actions .go > span:last-child { display: contents; }
+  .elsewhere { display: contents; }
+  .elsewhere input[type=text] {
+    font: inherit;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--ground);
+    border: 1px solid var(--accent-dim);
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 14em;
+    max-width: 100%;
+  }
 
   .notice {
     color: var(--ink-faint);
@@ -773,6 +792,11 @@
         <label for="card">Or a card</label>
         <input type="file" id="card" accept=".png,.json,image/png,application/json">
         <span class="hint">a character card from Chub, SillyTavern, Risu…</span>
+      </div>
+      <div class="field">
+        <label for="world-file">Or a world</label>
+        <input type="file" id="world-file" accept=".fabula,application/zip">
+        <span class="hint">a .fabula file somebody shared with you</span>
       </div>
       <label class="check">
         <input type="checkbox" id="invent-open-ended">
@@ -939,6 +963,12 @@ const api = {
       headers: {"Content-Type": "application/octet-stream"},
       body: file,
     }),
+  addWorld: file =>
+    ask("/worlds", {
+      method: "POST",
+      headers: {"Content-Type": "application/octet-stream"},
+      body: file,
+    }),
   inventWorld: (premise, character, openEnded) =>
     send("/invent", {premise, character, open_ended: openEnded}),
   resumeStory: id => send(`/stories/${id}/resume`),
@@ -1014,6 +1044,7 @@ function note(text, bad) {
 // does, and it should be the room rather than a spinner in a corner.
 function setBusy(busy) {
   for (const node of document.querySelectorAll("footer button, #say")) node.disabled = busy;
+  document.body.classList.toggle("busy", busy);
   if (busy) thinking();
   else {
     settled();
@@ -1061,6 +1092,41 @@ function working(frame) {
   // A name the narrator invented is model output like any other, so it
   // goes in as text.
   label.textContent = frame.name ? `${frame.name} is answering` : "the room is answering";
+}
+
+function somewhereElse() {
+  const holder = document.createElement("span");
+  holder.className = "elsewhere";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "somewhere else…";
+  const where = document.createElement("input");
+  where.type = "text";
+  where.maxLength = 60;
+  where.placeholder = "the library, the roof…";
+  where.setAttribute("aria-label", "Where to");
+  where.hidden = true;
+  button.onclick = () => {
+    button.hidden = true;
+    where.hidden = false;
+    where.focus();
+  };
+  const putBack = () => {
+    where.value = "";
+    where.hidden = true;
+    button.hidden = false;
+  };
+  where.onkeydown = event => {
+    if (event.key === "Escape") return putBack();
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const wanted = where.value.trim();
+    if (!wanted) return putBack();
+    act("move", {room: wanted});
+  };
+  where.onblur = () => { if (!where.value.trim()) putBack(); };
+  holder.append(button, where);
+  return holder;
 }
 
 // What the player just typed, on screen before the engine has run the
@@ -1274,6 +1340,9 @@ async function refresh() {
     button.onclick = () => act("move", {room: room.id});
     rooms.appendChild(button);
   }
+  // A world whose map grows: somewhere nobody wrote down is a place you
+  // can still walk into, by saying where. The terminal always could.
+  if (state.can_discover) rooms.appendChild(somewhereElse());
 
   // What is in here to be opened. Names only: what it says is private to
   // whoever reads it, and the state that draws this button never carries
@@ -1598,6 +1667,7 @@ async function showWorlds() {
   for (const world of shelf) {
     const section = document.createElement("section");
     section.className = "world";
+    section.id = `world-${world.id}`;
 
     const plate = document.createElement("div");
     plate.className = "plate";
@@ -1635,6 +1705,15 @@ async function showWorlds() {
       };
       section.appendChild(more);
     }
+
+    // The whole world as one file — its rooms, its people and what they
+    // are keeping, never your stories in it — for somebody else's shelf.
+    const share = document.createElement("a");
+    share.className = "more share";
+    share.href = `/worlds/${encodeURIComponent(world.id)}/file`;
+    share.download = `${world.id}.fabula`;
+    share.textContent = "Share this world";
+    section.appendChild(share);
     list.appendChild(section);
   }
 }
@@ -1933,6 +2012,32 @@ el("card").onchange = async () => {
     notice.classList.add("bad");
   } finally {
     el("card").value = "";
+  }
+};
+
+// A world somebody else made, as one file. It goes on the shelf rather
+// than straight into a story: a world has more than one way in, and who
+// you are in it is chosen there.
+el("world-file").onchange = async () => {
+  const [file] = el("world-file").files;
+  if (!file) return;
+  const notice = el("invent-notice");
+  notice.classList.remove("bad");
+  notice.textContent = `Reading ${file.name}…`;
+  try {
+    const added = await api.addWorld(file);
+    shelf = await api.catalogue();
+    await showWorlds();
+    notice.textContent = added.already
+      ? `${added.title} is already on your shelf.`
+      : `${added.title} is on your shelf.`;
+    const section = el(`world-${added.id}`);
+    if (section) section.scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (failure) {
+    notice.textContent = failure.message;
+    notice.classList.add("bad");
+  } finally {
+    el("world-file").value = "";
   }
 };
 

@@ -16,6 +16,7 @@ import json
 import sqlite3
 import threading
 from datetime import datetime
+from typing import Callable
 
 from fabula.models import Belief, Event, Relationship
 
@@ -180,6 +181,10 @@ class EventStore:
         self.conn.executescript(SCHEMA)
         self._migrate()
         self._turn_open = False
+        # Told about every event the moment it is in the log. One listener,
+        # set by whoever is showing the story to somebody; the store does
+        # not know or care what it does with them.
+        self.on_append: Callable[[Event], None] | None = None
         self.conn.commit()
 
     # --- One turn, one unit of work -------------------------------------
@@ -372,7 +377,11 @@ class EventStore:
                 ),
             )
             self._commit()
-            return event.model_copy(update={"id": cur.lastrowid})
+            stored = event.model_copy(update={"id": cur.lastrowid})
+        # Outside the lock: whoever is listening will read the log back.
+        if self.on_append is not None:
+            self.on_append(stored)
+        return stored
 
     def get_events(self, scene_id: str) -> list[Event]:
         """The scene as it now stands.
