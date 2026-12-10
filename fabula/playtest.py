@@ -15,6 +15,8 @@ nothing here should be reused in a client.
 from __future__ import annotations
 
 import argparse
+import sys
+from importlib.metadata import version
 from pathlib import Path
 
 from fabula.commands import run_command
@@ -26,6 +28,7 @@ from fabula.llm import (
     missing_credentials,
 )
 from fabula.models import Character, ProjectedEvent
+from fabula.recording import Recording, Replay
 from fabula.concurrency import DEFAULT_WORKERS
 from fabula.session import Session
 
@@ -61,6 +64,15 @@ def format_line(projected: ProjectedEvent, characters: dict[str, Character]) -> 
     return f"{(actor.name if actor else event.actor_id or '???'):>10}: {projected.perceived_content}"
 
 
+def _client(model: str | None, api_base: str | None) -> LLMClient:
+    if model:
+        unreachable = missing_credentials(model, api_base)
+        if unreachable:
+            raise SystemExit(f"fabula-playtest: {unreachable}")
+        return LiteLLMClient(model=model, api_base=api_base)
+    return get_default_llm()
+
+
 def playtest(
     world_dir: Path,
     scene_name: str,
@@ -73,11 +85,7 @@ def playtest(
     workers: int = DEFAULT_WORKERS,
 ) -> None:
     if llm is None:
-        if model:
-            unreachable = missing_credentials(model, api_base)
-            if unreachable:
-                raise SystemExit(f"fabula-playtest: {unreachable}")
-        llm = LiteLLMClient(model=model, api_base=api_base) if model else get_default_llm()
+        llm = _client(model, api_base)
     session = Session.open(
         world_dir, scene_name, llm=llm, interpret_beliefs=interpret_beliefs, workers=workers
     )
@@ -164,18 +172,66 @@ def main(argv: list[str] | None = None) -> None:
         default=DEFAULT_WORKERS,
         help="How many model calls a turn may have in flight at once (1 = one at a time)",
     )
+    kept = parser.add_mutually_exclusive_group()
+    kept.add_argument(
+        "--record",
+        type=Path,
+        default=None,
+        help="Write the model's answers to this file, to replay later without it",
+    )
+    kept.add_argument(
+        "--replay",
+        type=Path,
+        default=None,
+        help="Answer from a recording instead of a model (its script, unless --script)",
+    )
     args = parser.parse_args(argv)
+
+    script = read_script(args.script)
+    interpret = not args.no_interpret
+    llm: LLMClient | None = None
+    if args.replay:
+        llm = Replay(args.replay)
+        if args.script is None:
+            script = list(llm.about["script"])
+        interpret = llm.about.get("interpret", interpret)
+    elif args.record:
+        if not args.model:
+            raise SystemExit(
+                "fabula-playtest: --record needs --model — there is nothing worth "
+                "keeping in the offline stand-in's answers"
+            )
+        llm = Recording(
+            _client(args.model, args.api_base),
+            args.record,
+            about={
+                "world": args.world_dir.name,
+                "scene": args.scene,
+                "script": script,
+                "interpret": interpret,
+                # The model's name, so a reader knows whose prose this is.
+                # Not the endpoint: that is somebody's machine.
+                "model": args.model,
+                "fabula": version("fabula"),
+            },
+        )
 
     playtest(
         args.world_dir,
         args.scene,
-        read_script(args.script),
+        script,
         model=args.model,
         show_beliefs=not args.no_beliefs,
+        llm=llm,
         api_base=args.api_base,
-        interpret_beliefs=not args.no_interpret,
+        interpret_beliefs=interpret,
         workers=args.workers,
     )
+    if isinstance(llm, Recording):
+        llm.close()
+        print(f"recorded to {args.record}", file=sys.stderr)
+    if isinstance(llm, Replay):
+        print(llm.report(), file=sys.stderr)
 
 
 if __name__ == "__main__":
