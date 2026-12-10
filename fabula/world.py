@@ -148,7 +148,7 @@ class Room(BaseModel):
     # The value is not read yet. It is meant to say how well sound
     # crosses that particular doorway, which would let an author seal one
     # without the one-way trick, but nothing consults it — see the rough
-    # edges in the README before relying on it.
+    # edges in docs/design.md before relying on it.
     adjacent: dict[str, Audibility] = Field(default_factory=dict)
 
 
