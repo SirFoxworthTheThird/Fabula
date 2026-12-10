@@ -1768,6 +1768,16 @@ table and nowhere to slip off to.
 
 ## HTTP API
 
+**It answers this machine, and no page this machine visits.** Listening on 127.0.0.1
+keeps other machines out and does nothing about the browser sitting on this one: a page
+on another site could have its own name re-resolve to 127.0.0.1 (DNS rebinding) and then
+read every story and point `api_base` at its own server — and the engine sends the key
+from your environment to whatever `api_base` says. So the `Host` must be an address or
+`localhost` (a name is how rebinding works; an address is how you reach it from your
+phone with `--host 0.0.0.0`), and anything that changes state is refused when it carries
+an `Origin` from somewhere else. Clients that are not browsers send no `Origin` and are
+let in. A name you do want trusted goes to `create_app(trusted_names=...)`.
+
 The protocol is a POV, not a transcript. Every event on the wire carries the requesting
 character's perceived content plus structured `speaker`, `location` and `visibility`
 fields. An event they could not perceive is not sent-and-flagged for a client to hide —

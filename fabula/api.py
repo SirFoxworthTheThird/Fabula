@@ -25,6 +25,7 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from fabula.door import Door
 from fabula.env import load_env
 from fabula.concurrency import DEFAULT_WORKERS
 from fabula.library import DEFAULT_ROOT, Library
@@ -387,6 +388,26 @@ def _warm_litellm() -> None:
         pass
 
 
+# The largest card worth reading. A card is a portrait with a paragraph
+# in it; anything past this is not one, and reading an unbounded body
+# into memory is a way for anything that can reach the port to stop it.
+CARD_BYTES = 8 * 1024 * 1024
+
+
+async def _bounded(request: Request, limit: int) -> bytes:
+    """The request body, refusing it rather than reading past `limit`."""
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > limit:
+        raise HTTPException(status_code=413, detail="that file is too large to be a card")
+    chunks, total = [], 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > limit:
+            raise HTTPException(status_code=413, detail="that file is too large to be a card")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def create_app(
     worlds_root: Path | None = None,
     llm: LLMClient | None = None,
@@ -394,6 +415,7 @@ def create_app(
     library_root: Path | None = None,
     workers: int | None = None,
     settings_path: Path | None = None,
+    trusted_names: tuple[str, ...] = (),
 ) -> FastAPI:
     # Not an argument default: `stocked` makes a directory and copies
     # files into it, and that is a thing an app does when it starts, not
@@ -423,6 +445,10 @@ def create_app(
         description="A multi-agent story engine.",
         lifespan=lifespan,
     )
+    # In front of everything: only this machine, and never a page on
+    # another site steering the browser that is sitting on it. See
+    # `fabula.door` for the two attacks this closes.
+    app.add_middleware(Door, names=tuple(trusted_names))
     library = Library(root=library_root or DEFAULT_ROOT, worlds_root=worlds_root)
     # Which model answers is the player's choice, and a choice that lives
     # only in the flags of whoever started the process is not theirs. An
@@ -854,7 +880,7 @@ def create_app(
         the card is allowed to say — and what it is not, which is
         anything shaped like an instruction — is `fabula.cards`.
         """
-        data = await request.body()
+        data = await _bounded(request, CARD_BYTES)
         try:
             world_dir, scene = card_world(
                 cards_read(data), worlds_root, player_name=name

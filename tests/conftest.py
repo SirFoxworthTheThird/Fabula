@@ -11,6 +11,17 @@ from fabula.shelf import SHIPPED
 ASHGROVE = SHIPPED / "ashgrove"
 
 
+@pytest.fixture(autouse=True)
+def _the_test_client_is_this_machine(monkeypatch):
+    """Starlette's test client sends `Host: testserver`, which is a name,
+    and the service refuses names that are not this machine (see
+    `fabula.door`). Trusted here and only here, so production never
+    learns a test-only hostname."""
+    from fabula import door
+
+    monkeypatch.setattr(door, "TRUSTED_NAMES", door.TRUSTED_NAMES + ("testserver",))
+
+
 @pytest.fixture
 def scenario():
     """(world, characters, scene) for the shipped ashgrove/the_dinner scene:
