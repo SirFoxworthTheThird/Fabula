@@ -224,6 +224,18 @@ the terminal and nowhere else.** No endpoint, no button. Every item in every wor
 unreachable from the app most people use, including the one hand-written item in the
 shipped worlds.
 
+**A keyword is its words, not its spelling.** `mentions_fact` used to be a substring search,
+so it missed 13 of 20 ordinary rephrasings of the shipped secrets ("they swapped the seals"
+for `the seal swap`) and found `the plane` inside "the planet". It now matches the words
+that carry meaning — filler like "the" and "o" dropped, inflections met, any order, close
+together in one sentence — and gets all 20, measured in `tests/test_mentions.py`. Two things
+follow. The matcher getting better at noticing made one authored line in `winterlight` a
+leak: Yusuf's hidden intention moved "a drum from the reserve stack", a true paraphrase of
+`reserve drums`, and had to be reworded. And "the key" now means "key", so the scenery check
+in `inspect` judges a keyword by the same words it is matched on. What it still cannot do is
+understand: "the shards" for a broken music box shares no word with it. That stays
+`classify`'s job, where a model proposes and the engine checks.
+
 ## Mechanisms nothing reaches
 
 Three times in two days the same failure: machinery that works, has tests, and that no

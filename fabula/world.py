@@ -6,7 +6,9 @@ perceive") mechanically true rather than a matter of prompting.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
+from functools import lru_cache
 
 from pydantic import BaseModel, Field
 
@@ -316,12 +318,101 @@ def _fold(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
 
 
+# Words a keyword can lose without naming something else: "the seal swap"
+# and "swapped the seals" are one subject. English and Portuguese, because
+# those are the languages shipped worlds are written in; a word missing
+# from here only makes a keyword stricter, never looser.
+FILLER = frozenset(
+    "the a an of at to in on by for is are was were be been it its s "
+    "and or this that these those his her their our my your "
+    "o os as um uma uns umas de do da dos das no na nos nas ao e".split()
+)
+
+# How far apart a keyword's words may be and still be the keyword: the
+# words themselves plus one stray word each, inside one sentence.
+SPREAD = 2
+
+_SENTENCE = re.compile(r"[.!?;\n]+")
+_WORD = re.compile(r"\w+")
+
+
+def _forms(word: str) -> frozenset[str]:
+    """The word and the plain forms it could be an inflection of.
+
+    Two words match when their forms meet, so "swapped" meets "swap" and
+    "weeps" meets "weeping" without either being reduced to a stem a
+    reader would not recognise. Deliberately crude, and never shorter
+    than three letters: "plane" must not meet "planet", and "need" must
+    not become "ne".
+    """
+    forms = {word}
+    if len(word) > 3:
+        if word.endswith("ies"):
+            forms.add(word[:-3] + "y")
+        if word.endswith("es"):
+            forms.add(word[:-2])
+        if word.endswith("s") and not word.endswith("ss"):
+            forms.add(word[:-1])
+        for suffix in ("ing", "ed"):
+            stem = word[: -len(suffix)]
+            if word.endswith(suffix) and len(stem) >= 3:
+                forms |= {stem, stem + "e"}
+                if stem[-1] == stem[-2]:
+                    forms.add(stem[:-1])
+    return frozenset(forms)
+
+
+@lru_cache(maxsize=4096)
+def _sentences(text: str) -> tuple[tuple[frozenset[str], ...], ...]:
+    return tuple(
+        tuple(_forms(word) for word in _WORD.findall(sentence))
+        for sentence in _SENTENCE.split(_fold(text))
+    )
+
+
+@lru_cache(maxsize=1024)
+def _needs(keyword: str) -> tuple[frozenset[str], ...]:
+    words = _WORD.findall(_fold(keyword))
+    content = [w for w in words if w not in FILLER] or words
+    return tuple(_forms(w) for w in content)
+
+
+def _within(sentence: tuple[frozenset[str], ...], needs: tuple[frozenset[str], ...]) -> bool:
+    hits = [
+        (at, which)
+        for at, forms in enumerate(sentence)
+        for which, wanted in enumerate(needs)
+        if forms & wanted
+    ]
+    span = SPREAD * len(needs) + 1 if len(needs) > 1 else 1
+    for i, (start, _) in enumerate(hits):
+        seen = {which for at, which in hits[i:] if at - start < span}
+        if len(seen) == len(needs):
+            return True
+    return False
+
+
 def mentions_fact(fact: Fact, text: str) -> bool:
-    """Does this text bring up the named fact? Keyword matching, so it is
-    deterministic and inspectable — a model is never asked whether a
-    subject came up."""
-    folded = _fold(text)
-    return any(_fold(keyword) in folded for keyword in fact.keywords)
+    """Does this text bring up the named fact?
+
+    Deterministic and inspectable — a model is never asked whether a
+    subject came up. A keyword is its words rather than its spelling: the
+    ones that carry meaning, in any order and any ordinary inflection,
+    close together in one sentence. So "they swapped the seals" is "the
+    seal swap", and "the planet" is not "the plane".
+
+    What it does not do is understand. "The shards" for a broken music
+    box shares no word with it and is not found; that is
+    `fabula.classify`'s job, which asks a model and checks the answer.
+    """
+    if not text:
+        return False
+    sentences = _sentences(text)
+    for keyword in fact.keywords:
+        needs = _needs(keyword)
+        if needs and any(_within(sentence, needs) for sentence in sentences):
+            return True
+    return False
 
 
 def resolve_perception(

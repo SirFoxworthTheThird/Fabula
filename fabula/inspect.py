@@ -30,20 +30,26 @@ from pathlib import Path
 from fabula.art import authored
 from fabula.loader import load_characters, load_pressures, load_scene, load_world
 from fabula.pressures import _KNOWN_TRIGGER_KEYS
-from fabula.world import _fold, mentions_fact
+from fabula.world import FILLER, _fold, mentions_fact
 
 
 def words_in(text: str) -> set[str]:
-    """The words of a phrase, folded and stripped of punctuation.
+    """The words of a phrase that carry meaning, folded and stripped of
+    punctuation.
 
     Shared with the generator, and the reason it exists is a comma: a
     description ending "a kettle," put `kettle,` in the set and a
     keyword check against it quietly passed.
+
+    Without the filler, because `mentions_fact` matches without it: "the
+    key" is recognised wherever "key" is said, so it has to be judged as
+    the one ordinary word it is.
     """
     folded = _fold(text or "")
-    return {word for word in "".join(
+    words = {word for word in "".join(
         c if c.isalnum() or c.isspace() else " " for c in folded
     ).split()}
+    return (words - FILLER) or words
 
 
 def _named_facts(condition: dict) -> list[str]:

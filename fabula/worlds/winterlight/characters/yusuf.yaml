@@ -52,7 +52,7 @@ relationships:
 intentions:
   - id: top_up_the_day_tank
     description: >
-      moves a drum across from the reserve stack and squares the others
+      moves a drum across from the stack by the far wall and squares the others
       up so the gap does not read from the doorway
     location_id: generator
     ready_after_minutes: 20

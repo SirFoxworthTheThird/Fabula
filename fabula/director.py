@@ -696,8 +696,8 @@ class Director:
         """Is this character handing over the thing they are keeping,
         before the scene has given them any reason to?
 
-        `protects` is authored and the keywords are exact, so this is the
-        same deterministic shape as the narrator's `invents_a_fact` — and
+        `protects` is authored and the keywords are matched by their words
+        rather than by a model, so this is the same deterministic shape as the narrator's `invents_a_fact` — and
         it is needed for the same reason. The prompt tells them what they
         are sitting on and tells them not to raise it; that rule holds on
         a capable model and does not hold on a small one, and prompts
