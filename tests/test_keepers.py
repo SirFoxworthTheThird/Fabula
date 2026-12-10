@@ -273,3 +273,22 @@ def test_a_playtest_says_where_the_scene_was_over(capsys):
     out = capsys.readouterr().out
     assert out.count("the scene is over here") == 1
     assert out.index("What about the knockout?") < out.index("the scene is over here")
+
+
+def test_on_a_real_models_prose_it_ends_where_she_hears_it(capsys):
+    """Recorded on a local 3B. Wren says "agreed not to bid" in the library
+    with only the ring there, and the scene goes on; the widow walks in;
+    Wren names the knockout in front of her, and it is over on that line."""
+    from pathlib import Path
+
+    from fabula.playtest import playtest
+    from fabula.recording import Replay
+
+    replay = Replay(Path(__file__).parent / "recordings" / "hartwell-lot_forty.jsonl")
+    playtest(HARTWELL, "lot_forty", list(replay.about["script"]), llm=replay,
+             show_beliefs=False, workers=4)
+
+    out = capsys.readouterr().out
+    over = out.index("the scene is over here")
+    assert out.index("agreed not to bid against each other") < out.index("Mrs Hale walks into")
+    assert out.index("What happens at the knockout after?") < over < out.index("> /wait")

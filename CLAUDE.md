@@ -333,15 +333,17 @@ Measuring is part of the project, and its tools live in it.
 The fourth tool is **real prose kept as a fixture.** `fabula-playtest --record` writes down a
 real model's answers (replies only, never prompts, endpoints or keys) and `--replay`
 plays them back offline. `tests/test_recorded.py` replays everything in
-`tests/recordings`, which are two scenes on a local Qwen2.5-3B at about 8 KB each. The
+`tests/recordings`, which are three scenes on a local Qwen2.5-3B at 8–15 KB each. The
 first replay found a bug on its first run: pressure prose was never checked by the guards
 every other narration passes, and a 3B had the mother calling upstairs rendered as *the
 player* shouting a line she never said. FakeLLM could not have shown it, because its text
 names nobody. Know what a replay cannot do: the model never re-reads the prompt, so a
 leak *through a prompt* is invisible to it. It tests everything deterministic that runs
 on what a model sends back. Re-record after changing when calls are made (the test
-tolerates 10% unanswered) and read the transcript while you are there. Both times so
-far, reading it found something.
+tolerates 10% unanswered) and read the transcript while you are there. Every time so
+far, reading it found something — the third time, that the playtest never said where a
+scene had ended, so an ending that happened read exactly like one that never came. It
+marks the line now.
 
 ## What the rest of the shelf has
 
