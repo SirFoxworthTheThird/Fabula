@@ -88,6 +88,36 @@ def co_present(
     ]
 
 
+def among_keepers(
+    fact_id: str, speaker: Character, characters: dict[str, Character], events: list[Event]
+) -> bool:
+    """Would everybody who hears this character right now be in on it?
+
+    A secret used to be kept from *the room*: pressed on it, somebody
+    deflected whoever asked, so the player was always the one it was being
+    kept from and "you are on the crew" was a story this engine could not
+    tell. Now it is kept from whoever is not in on it. Three people who
+    have agreed what goes out on the four o'clock can say so to each other
+    — and to you, when you are the fourth — and still cannot say it with
+    the checker standing there.
+
+    In on it means protecting the same fact. That is an authoring
+    convention, and every shipped world keeps it: people who share a
+    secret know they share it. Two who are each hiding the same thing
+    without knowing about the other would need something this does not
+    model.
+
+    Who hears is who is in the room. Anybody further off perceives a
+    degraded template and never the words, so they cannot be told.
+    """
+    return all(fact_id in other.protects for other in co_present(speaker, characters, events))
+
+
+def keepers_of(fact_id: str, characters: dict[str, Character]) -> list[Character]:
+    """Everybody in on it — see `among_keepers`."""
+    return [c for c in characters.values() if fact_id in c.protects]
+
+
 def project(
     character: Character,
     events: list[Event],

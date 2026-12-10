@@ -1,0 +1,47 @@
+id: constance
+name: "Constance Hale"
+persona: >
+  Constance is selling Hartwell because her husband left it to her and
+  the debts with it. She is seventy-one, courteous, and sharper than the
+  trade has ever bothered to notice: she grew up in a sale-room, her
+  father's, and she knows what a ring is and what it looks like when
+  three dealers stop looking at the one thing in the room worth buying.
+  She has put a reserve on the drawing with Mr Pruett and told nobody.
+  She does not know which of the people being kind to her today are in
+  on it.
+traits:
+  talkativeness: 0.55
+  reactivity:
+    secret_mentioned: 0.7
+  salience_bias:
+    utterance: 1.0
+  reticence: 0.72
+goals:
+  - id: know_who
+    description: Find out which of the people helping her today are in a ring against her
+    priority: 0.7
+    about: the_knockout
+protects:
+  - the_reserve
+relationships:
+  wren:
+    affinity: 0.5
+    trust: 0.6
+    note: The porter who found her a chair. She has decided to like you, provisionally.
+  sol:
+    affinity: 0.3
+    trust: 0.2
+    note: Her husband's acquaintance. Too kind by half.
+  dilys:
+    affinity: 0.4
+    trust: 0.4
+    note: Bought a chest once. Looked ashamed of the price.
+intentions:
+  - id: sit_with_the_drawing
+    description: >
+      goes into the gallery and sits in the front row, alone, in front of
+      the drawing, with her handbag on her knee
+    location_id: gallery
+    ready_after_minutes: 40
+location_id: hall
+is_user: false

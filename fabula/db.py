@@ -137,6 +137,9 @@ CREATE TABLE IF NOT EXISTS story (
     -- they pick the story up again.
     character_name TEXT NOT NULL DEFAULT '',
     character_look TEXT NOT NULL DEFAULT '',
+    -- What they called everybody else, as JSON: character id to name.
+    -- Theirs for the same reason, and it has to come back too.
+    cast_names TEXT NOT NULL DEFAULT '{}',
     -- Whether this story is being played to stay in rather than to
     -- finish. Kept with the story for the same reason the character is:
     -- it is how *this* story is being played, not a property of the
@@ -323,6 +326,10 @@ class EventStore:
                 self.conn.execute(
                     f"ALTER TABLE story ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
                 )
+        if "cast_names" not in story:
+            self.conn.execute(
+                "ALTER TABLE story ADD COLUMN cast_names TEXT NOT NULL DEFAULT '{}'"
+            )
         if "steering" not in story:
             self.conn.execute(
                 "ALTER TABLE story ADD COLUMN steering TEXT NOT NULL DEFAULT ''"
@@ -634,6 +641,7 @@ class EventStore:
         character_name: str = "",
         character_look: str = "",
         open_ended: bool = False,
+        cast_names: dict[str, str] | None = None,
     ) -> None:
         # Full precision: two stories started or played in the same
         # second are ordered by when they happened, not by filename.
@@ -642,10 +650,10 @@ class EventStore:
             self.conn.execute(
                 """INSERT OR IGNORE INTO story
                    (only_row, story_id, title, world, scene, created_at, played_at, turns,
-                    character_name, character_look, open_ended)
-                   VALUES (1, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)""",
+                    character_name, character_look, open_ended, cast_names)
+                   VALUES (1, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)""",
                 (story_id, title, world, scene, now, now, character_name, character_look,
-                 int(open_ended)),
+                 int(open_ended), json.dumps(cast_names or {}, ensure_ascii=False)),
             )
             self._commit()
 

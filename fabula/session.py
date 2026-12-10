@@ -18,7 +18,7 @@ from fabula.db import EventStore
 from fabula.director import Director
 from fabula.llm import LLMClient, Watched, get_default_llm
 from fabula.memory import co_present
-from fabula.loader import Scene, load_pressures, load_scenario, player_name
+from fabula.loader import Scene, load_pressures, load_scenario, renaming
 from fabula.player import Player
 from fabula.steering import cleaned
 from fabula.models import Character, Event, ProjectedEvent
@@ -86,6 +86,7 @@ class Session:
         self._curtain_up: bool = False
         self._first_moment: bool = False
         self._look: str = ""
+        self.player: Player | None = None
         # One thing at a time. A scene now opens itself in the background
         # while the player is already sitting in front of the composer,
         # so for the first time two pieces of engine work can be asked
@@ -112,12 +113,7 @@ class Session:
         curtain: bool = True,
     ) -> Session:
         world, characters, scene = load_scenario(world_dir, scene_name, player)
-        called = None
-        if player and player.called:
-            authored = player_name(world_dir)
-            if authored:
-                called = (authored, player.called)
-        pressures = load_pressures(world_dir, called)
+        pressures = load_pressures(world_dir, renaming(world_dir, player))
 
         # Only the cast is in the scene. Everything downstream — bidding,
         # presence, projection, the reveal — walks this dict, so a
@@ -200,6 +196,9 @@ class Session:
         # and nothing in it until somebody thinks to type /look.
         session._first_moment = not store.any_events()
         session._look = player.look.strip() if player else ""
+        # Who they are and what they call everybody, for the next scene:
+        # the names go on through the whole story, the look was said once.
+        session.player = Player(name=player.name, cast=player.cast) if player else None
         # The scene's own first words, to the player alone: what they
         # have walked into, before anybody asks them what they say about
         # it. Authored, so it costs nothing and reads the same every time
@@ -704,7 +703,23 @@ class Session:
             workers=self.director.workers,
             direct_beats=self.director.direct_beats,
             open_ended=self.director.open_ended,
+            # The names they chose go on into the next scene. Without
+            # this, the sister who called you Wren all evening called you
+            # Elena again the next morning.
+            player=self.player,
         )
+
+    def keeping(self) -> list[str]:
+        """What the player's character is in on, as somebody would say it:
+        the first keyword of each fact they protect. Theirs to know — it is
+        what makes them one of the ring rather than its mark — and nothing
+        anybody else protects is ever in it."""
+        facts = self.world.facts
+        return [
+            facts[fact_id].keywords[0]
+            for fact_id in self.user_character.protects
+            if fact_id in facts and facts[fact_id].keywords
+        ]
 
     def items_here(self) -> list[Item]:
         """What is in this room to be read."""

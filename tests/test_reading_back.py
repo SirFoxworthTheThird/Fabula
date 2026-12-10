@@ -202,3 +202,18 @@ def test_the_moment_written_out_before_what_they_make_of_it_is_cut_off(scenario,
     read = read_moments(characters["maria"], _windows(), world, store, llm)
 
     assert read == ["Elena will overlook it again.", "Elena returned them carelessly."]
+
+
+def test_an_unstopped_number_and_a_copied_moment_are_not_the_reading(scenario, store):
+    # Recorded from a 3B in hartwell: "- 1" with no stop after it, which
+    # is no answer mark, so the lines are taken in order — and one of them
+    # opens with the moment it is reading, copied out word for word.
+    world, characters, _ = scenario
+    llm = Answers(
+        "-1 Maria is in the study. Maria now thinks she is hiding.\n"
+        "- 2 Maria now thinks the subject is closed."
+    )
+
+    read = read_moments(characters["maria"], _windows(), world, store, llm)
+
+    assert read == ["Maria now thinks she is hiding.", "Maria now thinks the subject is closed."]

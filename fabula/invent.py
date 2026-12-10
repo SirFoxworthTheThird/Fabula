@@ -75,13 +75,12 @@ EXEMPLAR = {"ashgrove", "elena rey", "tomas rey", "the broken music box", "the d
 # a heist and a confession is what people are holding, not what the
 # engine does with it.
 #
-# All four are one-to-many, and that is not a style choice. Withholding
-# is not audience-aware — a character pressed on something they protect
-# deflects whoever asked — so a secret is kept from *the room*, never
-# from one person in it. Which means the player is always the one it is
-# being kept from, and "you are on the crew" is a shape this engine
-# cannot play. `a conspiracy` is the version it can: you are the one
-# nobody is telling.
+# Four are one-to-many and one is the other way up. `a conspiracy` is the
+# room keeping something from you; `a job` is you and the room keeping
+# it from somebody else in it. The second only became playable once a
+# secret was kept from whoever is not in on it rather than from the room
+# — before that, "you are on the crew" was a story this engine could not
+# tell, and every shape had to make the player the one in the dark.
 DEFAULT_SHAPE = "a secret"
 
 SHAPES: dict[str, dict[str, str]] = {
@@ -103,6 +102,18 @@ SHAPES: dict[str, dict[str, str]] = {
         "holders": "everybody",
         "after": "the morning after you worked it out: the one where they went through "
                  "with it, and the one where they did not",
+    },
+    "a job": {
+        "is": "You and the others in on it are doing something today that one person "
+              "in the room must not find out about — a job, a con, a plan already in "
+              "motion, with a time on it. The thing is the plan itself.",
+        "held": "Everybody is in on it, the player included, except one person: the one "
+                "it is being done to, or the one who would stop it. They are the only "
+                "person in the room who does not know, and they must be somebody other "
+                "than the player. Three or four characters.",
+        "holders": "all_but_one",
+        "after": "the morning after they found out: the one where you were standing there "
+                 "when it came out, and the one where they found out without you",
     },
     "a wanting": {
         "is": "Somebody has wanted to say something to you for a long time and has not. "
@@ -131,11 +142,12 @@ SHAPE_SYSTEM = """You are told a premise for a roleplaying story and you say wha
 The only answers allowed are:
 
 - "a secret" — one person did something, or let something happen, and has never said so. Guilt, shame, a thing that came apart. Families, old friends, houses.
-- "a conspiracy" — several people have agreed on something and are being careful in front of one who has not been told. Heists, jobs, cons, mutinies, a room that goes quiet when somebody walks in. A plan going wrong is still a plan: this is the answer for anything with a crew in it.
+- "a job" — you are one of the people in on it. Heists, cons, scams, a mutiny you are part of: a plan you and the others have to keep from somebody else in the room. A plan going wrong is still a plan: this is the answer for anything with a crew in it that you are on.
+- "a conspiracy" — several people have agreed on something and are being careful in front of you, the one who has not been told. A room that goes quiet when you walk in; a family, a village, a workplace that all know something you do not.
 - "a wanting" — somebody has wanted to say something to another person for a long time and has not. Love, apology, goodbye, a question they have been carrying.
 - "a danger" — something is wrong with the *place*, and one person knows what. Storms, sickness, a building, the water, a thing in the dark. Not a plan that went wrong: a place that is not safe.
 
-The test is what is being kept quiet and by how many people. One person with a past: "a secret". Several people with a plan: "a conspiracy". One person with a feeling: "a wanting". One person who knows the place is not safe: "a danger"."""
+The test is what is being kept quiet, by how many people, and from whom. One person with a past: "a secret". Several people with a plan, and you are one of them: "a job". Several people with a plan, kept from you: "a conspiracy". One person with a feeling: "a wanting". One person who knows the place is not safe: "a danger"."""
 
 
 
@@ -214,8 +226,8 @@ That example is the *shape*, from a different story. Design a new world for the 
 
 Rules that matter:
 - Three or four rooms, joined by `adjacent` so somebody can walk between them. Small places: a scene is people in rooms, not a map.
-- Two to four characters, one of whom is the player. The player protects nothing: they are the one who does not know.
-- One or two secrets. Who keeps them is in the brief you are given; whoever it is, it is never the player. The player is the one it is being kept from.
+- Two to four characters, one of whom is the player. Unless the brief says the player is in on it, the player protects nothing: they are the one who does not know.
+- One or two secrets. Who keeps them is in the brief you are given.
 - A secret's keywords are the exact phrases somebody would say out loud to name the thing itself. They must be particular to it: never the name of a room, never a single ordinary word like "window" or "money". "the second key" is a keyword; "key" is not.
 - A room description must never contain any of the secrets' keywords. The room is where the story happens, not where it is told.
 - No description or persona may say what the player thinks or feels."""
@@ -434,7 +446,7 @@ def invent(
         f"Rooms: {rooms}\n"
         f"Who is in it: {who}\n"
         f"The player is {built['player_name']}.\n"
-        f"Secrets, which the player does not know: {secrets}\n"
+        f"{_who_knows(built)}: {secrets}\n"
         f"What the room is circling: {circling['is']}\n\n"
         "Write the opening scene.",
         key="invent:scene",
@@ -503,7 +515,7 @@ def invent(
             f"Rooms: {rooms}\n"
             f"Who is in it: {who}\n"
             f"The player is {built['player_name']}.\n"
-            f"Secrets, which the player does not know and must not be named "
+            f"{_who_knows(built)}, and which must not be named "
             f"or described in the opening: {secrets}\n\n"
             "Write the opening scene. The opening must not mention the secrets at all.",
             key="invent:scene",
@@ -660,16 +672,24 @@ def _build(
     if len(cast) < 2:
         raise CannotInvent("a story needs somebody in it besides you")
 
+    holders = SHAPES.get(shape, {}).get("holders")
     # Exactly one player, whatever the model said. Preferring whoever it
     # named, then whoever protects nothing — the player is the one who
-    # does not know.
+    # does not know. Except on a job, where the player is one of the crew
+    # and whoever protects nothing is the one it is being done to.
+    unnamed = (
+        next((cid for cid, c in cast.items() if c["protects"]), next(iter(cast)))
+        if holders == "all_but_one"
+        else next((cid for cid, c in cast.items() if not c["protects"]), next(iter(cast)))
+    )
     player_id = next(
         (cid for cid, c in cast.items() if c["name"].strip().lower() == wanted_player),
-        next((cid for cid, c in cast.items() if not c["protects"]), next(iter(cast))),
+        unnamed,
     )
     cast[player_id]["is_user"] = True
-    # And they protect nothing: a player keeping a secret from themselves
-    # is the one shape this engine cannot play.
+    # And they protect nothing, unless this is a story they are in on —
+    # which is set below, as a whole topology, rather than trusted to
+    # whatever the model happened to give them.
     cast[player_id]["protects"] = []
     if player_name.strip():
         cast[player_id]["name"] = player_name.strip()
@@ -688,9 +708,23 @@ def _build(
     # The topology is the whole difference between a conspiracy and a
     # confession, so it is made true here rather than asked for — the
     # model proposes, and this is one of the things the engine disposes.
-    if SHAPES.get(shape, {}).get("holders") == "everybody":
+    if holders == "everybody":
         for cid in others:
             cast[cid]["protects"] = list(facts)
+
+    # And a job is everybody but one, the player among them. The one left
+    # out is whoever the model left out, if it left out anybody, and
+    # otherwise somebody away from the player — so that their walking in
+    # is something that happens rather than something that was set up.
+    # A cast of two is a crew of one: you, keeping it from them.
+    if holders == "all_but_one":
+        here = cast[player_id]["location_id"]
+        mark = next(
+            (cid for cid in others if not cast[cid]["protects"]),
+            next((cid for cid in others if cast[cid]["location_id"] != here), others[-1]),
+        )
+        for cid in cast:
+            cast[cid]["protects"] = [] if cid == mark else list(facts)
 
     # Everybody knows of everybody: relationships are what regard moves
     # on, and a cast of strangers with no entries never moves at all.
@@ -712,6 +746,20 @@ def _build(
         "player_name": cast[player_id]["name"],
         "llm": llm,
     }
+
+
+def _who_knows(built: dict) -> str:
+    """How the scene writer is told whose secrets these are. On a job the
+    player is in on them, and the opening is theirs to read — but the
+    opening still never names them, because `inspect` holds that line for
+    every world and it is the same scenery leak either way."""
+    cast, player = built["cast"], built["cast"][built["player_id"]]
+    if not player["protects"]:
+        return "Secrets, which the player does not know"
+    outside = [c["name"] for c in cast.values() if not c["protects"]]
+    if outside:
+        return f"Secrets, which the player is in on and {', '.join(outside)} must not learn"
+    return "Secrets, which the player is in on"
 
 
 def _clean(text: str, facts: dict, llm: LLMClient, about: str, repaired: list[str]) -> str:

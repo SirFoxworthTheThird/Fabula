@@ -15,7 +15,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from fabula.models import Character, Pressure
-from fabula.player import Player, rename
+from fabula.player import Player, rename_all
 from fabula.world import (
     CLIENT_TEMPLATES,
     DEGRADED_TEMPLATES,
@@ -76,7 +76,7 @@ class Scene(BaseModel):
         return self.title or self.id.replace("_", " ")
 
 
-def load_world(world_dir: Path, called: tuple[str, str] | None = None) -> World:
+def load_world(world_dir: Path, called: Renaming | None = None) -> World:
     data = _read(world_dir / "world.yaml", called)
     rooms = {
         room_id: Room(
@@ -127,9 +127,79 @@ def _phrasing(authored: dict) -> Phrasing:
     )
 
 
-def _read(path: Path, called: tuple[str, str] | None = None) -> dict | list | None:
-    """Authored YAML, with the player's character called what they called
-    them.
+class Renaming(BaseModel):
+    """Who the player asked to be called something else, and the names
+    of everybody in the world, to tell an unambiguous first name or
+    surname from one two people share."""
+
+    pairs: list[tuple[str, str]]
+    authored: list[str]
+
+    def __call__(self, text: str) -> str:
+        return rename_all(text, self.pairs, self.authored)
+
+
+def _authored_cast(world_dir: Path) -> tuple[dict[str, str], str | None]:
+    names: dict[str, str] = {}
+    player_id = None
+    for path in sorted((world_dir / "characters").glob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if "id" not in data:
+            continue
+        names[data["id"]] = str(data.get("name") or "")
+        if data.get("is_user"):
+            player_id = data["id"]
+    return names, player_id
+
+
+def renaming(world_dir: Path, player: Player | None) -> Renaming | None:
+    """Everybody the player named, as authored name to given name."""
+    if player is None:
+        return None
+    names, player_id = _authored_cast(world_dir)
+    pairs = []
+    if player.called and player_id and names.get(player_id):
+        pairs.append((names[player_id], player.called))
+    for character_id, given in player.names.items():
+        if character_id != player_id and names.get(character_id):
+            pairs.append((names[character_id], given))
+    return Renaming(pairs=pairs, authored=list(names.values())) if pairs else None
+
+
+def naming_complaint(world_dir: Path, player: Player | None) -> str | None:
+    """Why these names cannot be used in this world, or None.
+
+    The player's own complaint first; then the two that need the world:
+    somebody who is not in it, and a name somebody else in it already
+    has, which would put two of them in the room with nobody — the
+    engine included — able to tell which one was meant.
+    """
+    if player is None:
+        return None
+    complaint = player.complaint()
+    if complaint:
+        return complaint
+    names, player_id = _authored_cast(world_dir)
+    unknown = [cid for cid in player.names if cid not in names]
+    if unknown:
+        return f"there is nobody called {unknown[0]} in this story"
+    renamed = dict(player.names)
+    if player.called and player_id:
+        renamed[player_id] = player.called
+    for character_id, given in renamed.items():
+        clash = next(
+            (cid for cid, name in names.items()
+             if cid != character_id and cid not in renamed
+             and name.strip().lower() == given.lower()),
+            None,
+        )
+        if clash:
+            return f"{given} is already somebody else in this story"
+    return None
+
+
+def _read(path: Path, called: Renaming | None = None) -> dict | list | None:
+    """Authored YAML, with everybody called what the player called them.
 
     The substitution happens on the text, before it is parsed, because a
     name the author wrote is in prose the author wrote — personas, notes,
@@ -139,7 +209,7 @@ def _read(path: Path, called: tuple[str, str] | None = None) -> dict | list | No
     """
     text = path.read_text(encoding="utf-8")
     if called:
-        text = rename(text, *called)
+        text = called(text)
     return yaml.safe_load(text)
 
 
@@ -152,7 +222,7 @@ def player_name(world_dir: Path) -> str:
     return ""
 
 
-def load_pressures(world_dir: Path, called: tuple[str, str] | None = None) -> list[Pressure]:
+def load_pressures(world_dir: Path, called: Renaming | None = None) -> list[Pressure]:
     path = world_dir / "pressures.yaml"
     if not path.exists():
         return []
@@ -160,7 +230,7 @@ def load_pressures(world_dir: Path, called: tuple[str, str] | None = None) -> li
 
 
 def load_characters(
-    world_dir: Path, called: tuple[str, str] | None = None
+    world_dir: Path, called: Renaming | None = None
 ) -> dict[str, Character]:
     characters: dict[str, Character] = {}
     char_dir = world_dir / "characters"
@@ -170,7 +240,7 @@ def load_characters(
     return characters
 
 
-def load_scene(world_dir: Path, scene_name: str, called: tuple[str, str] | None = None) -> Scene:
+def load_scene(world_dir: Path, scene_name: str, called: Renaming | None = None) -> Scene:
     path = world_dir / "scenes" / f"{scene_name}.yaml"
     return Scene(**_read(path, called))
 
@@ -186,11 +256,7 @@ def load_scenario(
     everywhere the author wrote it, so nobody in the room calls them
     something the screen does not.
     """
-    called = None
-    if player and player.called:
-        authored = player_name(world_dir)
-        if authored:
-            called = (authored, player.called)
+    called = renaming(world_dir, player)
     world = load_world(world_dir, called)
     characters = load_characters(world_dir, called)
     scene = load_scene(world_dir, scene_name, called)
@@ -258,6 +324,15 @@ def catalogue(worlds_root: Path, skipped: list[tuple[str, str]] | None = None) -
                         ),
                         "with": [
                             characters[cid].name
+                            for cid in scene.cast
+                            if cid in characters and not characters[cid].is_user
+                        ],
+                        # The same people, by id, so a client can offer to
+                        # call them something else. Only who is already in
+                        # the scene: somebody who arrives later is not
+                        # announced on the shelf.
+                        "people": [
+                            {"id": cid, "name": characters[cid].name}
                             for cid in scene.cast
                             if cid in characters and not characters[cid].is_user
                         ],

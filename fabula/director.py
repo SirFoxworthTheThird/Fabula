@@ -34,7 +34,13 @@ from fabula.chronology import (
 from fabula.db import EventStore
 from fabula.discovery import invents_a_fact
 from fabula.loader import Scene
-from fabula.memory import ContextBuilder, form_belief, location_at_seq, record_rehearsals
+from fabula.memory import (
+    ContextBuilder,
+    among_keepers,
+    form_belief,
+    location_at_seq,
+    record_rehearsals,
+)
 from fabula.interpret import INTERPRETATION_WINDOW, keep_interpretation, read_moments
 from fabula.persistence import (
     begin_scene,
@@ -723,6 +729,11 @@ class Director:
         for fact_id in character.protects:
             fact = self.world.facts.get(fact_id)
             if fact is None or not mentions_fact(fact, content):
+                continue
+            # Nobody listening but the people it is shared with. Keeping
+            # it from them is not keeping a secret, it is a conspiracy
+            # that cannot talk about its own job.
+            if among_keepers(fact_id, character, self.characters, all_events):
                 continue
             # Already out, by somebody. Holding them to it now would be
             # the engine keeping a secret the room has heard.

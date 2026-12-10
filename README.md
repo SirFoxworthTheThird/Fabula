@@ -46,6 +46,7 @@ read only from the environment. The app never stores it.
 | **winterlight** | 78°S, nine months in. Four people, two secrets, and a chain of cold rooms. |
 | **ardenhall** | A school on your first day, where the map is bigger than anyone wrote down. |
 | **nightfreight** | A bonded warehouse at three in the morning, and everybody but you knows what is going out on the four o'clock. |
+| **hartwell** | A country-house sale in the rain, and you are in the ring. The widow selling everything has asked you to show her where to sit. |
 | **stillwater** | A reservoir above a village, on the wettest night of the year, and one man who has not filed his report. |
 | **vilamar** | Uma casa à beira-mar, uma família à mesa, e uma coisa que ninguém diz. |
 

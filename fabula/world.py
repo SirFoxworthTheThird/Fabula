@@ -65,6 +65,9 @@ STOPWORDS: frozenset[str] = frozenset(
 CLIENT_TEMPLATES: dict[str, str] = {
     "you_are": "You are {name}, in {room}.",
     "now_in": "You are in {room}.",
+    # The secrets the player's own character is in on. Theirs to know:
+    # being one of the people keeping it is the story they are in.
+    "keeping": "You are keeping: {secrets}.",
     "no_such_room": "There is no {room} to go to.",
     "no_answer": "No one answers.",
     # Somebody walking in, said plainly — what an arrival becomes when the

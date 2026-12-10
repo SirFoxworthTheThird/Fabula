@@ -222,7 +222,8 @@ def test_the_guard_line_names_whoever_walked_in(scenario, store, fake_llm):
     events = store.get_events(scene.id)
     generate_utterance(characters["tomas"], events, director.contexts, fake_llm)
 
-    assert "In the room with you: Elena, Maria." in fake_llm.calls[-1][0]
+    assert "In the room with you: Elena and Maria." in fake_llm.calls[-1][0]
+    assert "Elena and Maria are not in on it." in fake_llm.calls[-1][0]
 
 
 def test_a_character_alone_is_told_the_room_is_empty(scenario, store, fake_llm):

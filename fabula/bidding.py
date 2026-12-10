@@ -9,7 +9,7 @@ from __future__ import annotations
 from fabula.chronology import was_asleep
 from fabula.db import EventStore
 from fabula.llm import LLMClient
-from fabula.memory import ContextBuilder, location_at_seq
+from fabula.memory import ContextBuilder, among_keepers, location_at_seq
 from fabula.models import Bid, Character, Event, Relationship
 from fabula.persistence import unresolved_goals
 from fabula.world import World, mentions_fact, resolve_perception
@@ -38,7 +38,12 @@ def recently_withheld(character_id: str, events: list[Event], window: int = WITH
 
 
 def withholding_bid(
-    character: Character, event: Event, level: str, events: list[Event], world: World
+    character: Character,
+    event: Event,
+    level: str,
+    events: list[Event],
+    world: World,
+    characters: dict[str, Character] | None = None,
 ) -> tuple[float, str] | None:
     """Bid to visibly not answer, when pressed directly on something this
     character protects.
@@ -61,9 +66,14 @@ def withholding_bid(
 
     for fact_id in character.protects:
         fact = world.facts.get(fact_id)
-        if fact is not None and mentions_fact(fact, event.content):
-            desire = min(1.0, 0.6 + character.traits.reticence * 0.35)
-            return desire, "pressed on something they will not discuss"
+        if fact is None or not mentions_fact(fact, event.content):
+            continue
+        # Asked by one of their own, with nobody else in earshot: that is
+        # not being pressed, it is the job. They answer like anybody else.
+        if characters is not None and among_keepers(fact_id, character, characters, events):
+            continue
+        desire = min(1.0, 0.6 + character.traits.reticence * 0.35)
+        return desire, "pressed on something they will not discuss"
     return None
 
 
@@ -181,7 +191,9 @@ def get_bid(
 
     The ambiguous path builds context through the same `ContextBuilder`
     the reply uses, so a bid reads exactly what a reply would read."""
-    withhold = withholding_bid(character, event, level, events, contexts.world)
+    withhold = withholding_bid(
+        character, event, level, events, contexts.world, contexts.characters
+    )
     if withhold is not None:
         desire, reason = withhold
         return Bid(

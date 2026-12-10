@@ -43,6 +43,10 @@ more now sit beside them, hand-written in the two shapes the shelf had never had
 * **`nightfreight`** — a job. A bonded warehouse at three in the morning, and three of the
   four people in it have already agreed what goes out on the four o'clock. The room is
   keeping something from *you*, which is the asymmetry the other way up.
+* **`hartwell`** — a job from inside. You are in a bidding ring at a country-house sale and
+  the widow it is being done to wants you to show her where to sit. The ring can talk in the
+  library and has to change the subject when the door opens — which needed withholding to
+  know who was listening.
 * **`stillwater`** — a danger. A reservoir above a village on a wet night, and the
   resident engineer has not filed the report on what the gallery is doing. What is wrong
   is a *place*, and you have to walk down eighty steps to it.
@@ -213,7 +217,7 @@ the two situations in words and writes the prose — which is the one place the 
 pays a *story* back rather than only a projection.
 
 ~~And only ever the one shape of story.~~ The premise is now asked what kind it is, from a
-closed list — **a secret**, **a conspiracy**, **a wanting**, **a danger** — and the answer
+closed list — **a secret**, **a conspiracy**, **a job**, **a wanting**, **a danger** — and the answer
 changes what the room is circling, who is holding it, and what the two scenes after it are.
 It is a brief and nothing branches on it: every shape compiles to the same YAML, which is
 why an unrecognised one falls back rather than losing the world. Measured on the 3B: 10 of
@@ -228,13 +232,29 @@ claim gets a structural guarantee.* If a shape says everybody is in on it, hand 
 fact in code. Anything you can only ask a prompt for, a small model will eventually not
 do.
 
-The constraint that shaped the list is worth carrying: **withholding is not
-audience-aware.** Somebody pressed on a fact they protect deflects whoever asked, so a
-secret is kept from *the room*, never from one person in it. Which means the player is
-always the one it is being kept from, and "you are on the crew" is a story this engine
-cannot tell. `a conspiracy` is the version it can — you are the one nobody is telling.
-Making it tell the other one would mean audience-aware protection, which is a real feature
-and not a prompt.
+The constraint that shaped the list was that **withholding was not audience-aware.**
+Somebody pressed on a fact they protect deflected whoever asked, so a secret was kept from
+*the room*, never from one person in it, the player was always the one it was being kept
+from, and "you are on the crew" was a story this engine could not tell. It can now. **A
+secret is kept from whoever is not in on it**, and in on it means protecting the same fact
+(`memory.among_keepers`) — an authoring convention every shipped world keeps, that people
+who share a secret know they share it. Three places changed and they have to move
+together: the withholding bid (pressed by one of your own with nobody else listening is not
+being pressed), the `_gives_away` guard (a keeper may name it when only keepers can hear),
+and the keeper's own prompt (who else is in on it, and who in the room is not). The
+player's character may protect a fact too, which is what makes them one of the ring, and the header says what they are keeping.
+Generated worlds got it the same day as **a job** — everybody but one in on it, the player
+among them, made true in code rather than asked for, for the same reason the conspiracy's
+topology is.
+
+The fourth place was the one that would have been a regression: **"the fact has been
+spoken" now means it reached somebody it was kept from.** Said by a keeper, a hearer has to
+be an outsider; said by an outsider — the player putting it to them — it is already out.
+Before keepers could talk, those were all the same question; after, nightfreight's crew
+talking in the cage with nobody else there would have ended your night. `hartwell` is the
+world written for it: you are in a bidding ring with two dealers, and the widow it is being
+done to is standing next to you when it opens — with a reserve of her own that nobody in
+the ring knows about, because a con where the mark is only ever a mark has one side.
 
 ~~And no goals.~~ ~~And no items.~~ Both done, and both free: they come back from the
 complications call that was already being made. A generated world can now put a secret in
@@ -313,15 +333,17 @@ Measuring is part of the project, and its tools live in it.
 The fourth tool is **real prose kept as a fixture.** `fabula-playtest --record` writes down a
 real model's answers (replies only, never prompts, endpoints or keys) and `--replay`
 plays them back offline. `tests/test_recorded.py` replays everything in
-`tests/recordings`, which are two scenes on a local Qwen2.5-3B at about 8 KB each. The
+`tests/recordings`, which are three scenes on a local Qwen2.5-3B at 8–15 KB each. The
 first replay found a bug on its first run: pressure prose was never checked by the guards
 every other narration passes, and a 3B had the mother calling upstairs rendered as *the
 player* shouting a line she never said. FakeLLM could not have shown it, because its text
 names nobody. Know what a replay cannot do: the model never re-reads the prompt, so a
 leak *through a prompt* is invisible to it. It tests everything deterministic that runs
 on what a model sends back. Re-record after changing when calls are made (the test
-tolerates 10% unanswered) and read the transcript while you are there. Both times so
-far, reading it found something.
+tolerates 10% unanswered) and read the transcript while you are there. Every time so
+far, reading it found something — the third time, that the playtest never said where a
+scene had ended, so an ending that happened read exactly like one that never came. It
+marks the line now.
 
 ## What the rest of the shelf has
 
@@ -447,5 +469,11 @@ through a door. Asked and settled — do not add it back as a gap.
 The first dent: **the character you play is yours.** A name and a line about how
 you come across, chosen where you pick the story, with the name substituted through every
 piece of authored prose that used the old one and the line becoming something the room
-actually perceives. Everyone *else* is still somebody the author wrote — a cast you can
-name yourself is still ahead.
+actually perceives. And everybody else can be named too, by the same substitution done for
+the whole cast in one pass — which is what makes swapping two names a swap.
+
+Building that found the thing worth more than the feature: **the name you chose stopped at
+the first seam.** `go_on` opened the next scene without the player, so a story played as
+Wren was played as Elena from the second scene on. Nothing tested a choice made at the
+start of a story against the *end* of the first scene. Anything a player chooses once is
+a value every later `Session.open` has to be handed, and the seam is where to check it.

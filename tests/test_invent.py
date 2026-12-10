@@ -1047,15 +1047,89 @@ def test_a_conspiracy_leaves_the_player_the_only_one_not_holding_it(root):
     assert sorted(holding) == ["Dessa Vane", "Ruben Ott"], "and both of them still hold it"
 
 
-def test_the_player_is_the_one_it_is_kept_from_in_every_shape():
-    """Withholding is not audience-aware — somebody pressed on what they
-    protect deflects whoever asked — so a secret is kept from the room
-    rather than from a person, and "you are on the crew" is not a shape
-    this engine can play. Every brief has to be one-to-many."""
+def test_every_shape_says_where_the_player_stands():
+    """Every brief says, in words, whether the player is the one in the
+    dark or one of the people keeping it — the scene writer and the
+    designer both read it, and a brief silent on it lets a small model
+    pick."""
     for name, shape in SHAPES.items():
         held = shape["held"].lower()
         assert "player" in held, name
         assert "the player keeps" not in held, name
+
+
+def _crew(world=None):
+    """A job as a 3B might design it: Dessa named as the player and given
+    nothing, because the rules it was written against used to say so."""
+    return Scripted(world=world or dict(WORLD), shape="a job")
+
+
+def test_on_a_job_the_player_is_one_of_the_people_keeping_it(root):
+    made = invent("a heist in a hotel kitchen", _crew(), worlds_root=root)
+
+    cast = load_characters(made.world_dir)
+    player = next(c for c in cast.values() if c.is_user)
+    assert player.name == "Dessa Vane"
+    assert player.protects == ["the_second_key"], "you are in on it"
+
+
+def test_and_exactly_one_person_is_not(root):
+    """WORLD has Ruben protecting it and Dessa and Inês not. Dessa is the
+    player and comes into it; Inês is the one the model left out."""
+    made = invent("a heist in a hotel kitchen", _crew(), worlds_root=root)
+
+    cast = load_characters(made.world_dir)
+    outside = [c.name for c in cast.values() if not c.protects]
+    assert outside == ["Inês Cardoso"]
+
+
+def test_a_job_with_nobody_left_out_still_leaves_somebody_out(root):
+    """Given to everybody, it would be a story with nobody to keep it
+    from — so somebody away from the player is the one it is done to."""
+    everybody = dict(WORLD)
+    everybody["characters"] = [
+        dict(person, protects=["the second key"]) for person in WORLD["characters"]
+    ]
+    made = invent("a heist in a hotel kitchen", _crew(everybody), worlds_root=root)
+
+    cast = load_characters(made.world_dir)
+    assert [c.name for c in cast.values() if not c.protects] == ["Inês Cardoso"]
+
+
+def test_the_scene_writer_is_told_the_player_is_in_on_it(root):
+    llm = _crew()
+
+    invent("a heist in a hotel kitchen", llm, worlds_root=root)
+
+    scene_brief = next(b for k, b in llm.briefs.items() if k == "invent:scene")
+    assert "the player is in on" in scene_brief
+    assert "Inês Cardoso must not learn" in scene_brief
+    assert "which the player does not know" not in scene_brief
+
+
+def test_a_job_is_played_with_the_player_keeping_it(root):
+    """End to end through the engine: you are told what you are in on,
+    saying it with only your own crew in the kitchen does not end the
+    night — and saying it once Inês has walked in does."""
+    made = invent("a heist in a hotel kitchen", _crew(), worlds_root=root)
+    session = Session.open(made.world_dir, made.scene, llm=FakeLLM(), curtain=False)
+    you, director, kitchen = session.user_character, session.director, session.here()
+    ines = next(c for c in session.characters.values() if not c.protects)
+    assert session.keeping() == ["the second key"]
+    assert ines not in session.present(), "she starts in the loading bay"
+
+    session.store.append_event(director.build_event(
+        "utterance", you.id, kitchen, "Who has the second key?"
+    ))
+    assert not session.ended()
+
+    session.store.append_event(director.build_event(
+        "arrival", ines.id, kitchen, "Inês comes in."
+    ))
+    session.store.append_event(director.build_event(
+        "utterance", you.id, kitchen, "Who has the second key?"
+    ))
+    assert session.ended()
 
 
 # --- What a generated cast is still trying to do -------------------------

@@ -1,0 +1,38 @@
+id: dilys
+name: "Dilys Marr"
+persona: >
+  Dilys deals in country furniture out of a shop in Ludlow and has been
+  in Sol's ring for twenty years. She is quick, dry, and frightened in a
+  way she hides by being rude. The Stubbs is the first lot she has ever
+  wanted for herself rather than for the share, and she agreed not to
+  bid on it, and she has been in the library all morning not looking at
+  it.
+traits:
+  talkativeness: 0.6
+  reactivity:
+    secret_mentioned: 0.9
+  salience_bias:
+    utterance: 1.0
+  reticence: 0.64
+goals:
+  - id: out_of_it
+    description: Get through the sale without the widow ever finding out what the three of you agreed
+    priority: 0.6
+    about: the_knockout
+protects:
+  - the_knockout
+relationships:
+  sol:
+    affinity: 0.3
+    trust: 0.5
+    note: She owes him the shop, more or less.
+  wren:
+    affinity: 0.4
+    trust: 0.4
+    note: The porter. She has never liked how easily you say yes to Sol.
+  constance:
+    affinity: 0.6
+    trust: 0.5
+    note: Bought a chest from her husband once. She liked them both.
+location_id: library
+is_user: false

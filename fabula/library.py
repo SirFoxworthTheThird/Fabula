@@ -14,6 +14,7 @@ grudges and all.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -152,6 +153,7 @@ class Library:
                 character_name=(player.called if player else ""),
                 character_look=(player.look.strip() if player else ""),
                 open_ended=open_ended,
+                cast_names=(player.names if player else {}),
             )
             return session
         except Exception:
@@ -190,7 +192,10 @@ class Library:
             row["scene"],
             llm=llm,
             store=store,
-            player=Player(name=row["character_name"], look=row["character_look"]),
+            player=Player(
+                name=row["character_name"], look=row["character_look"],
+                cast=tuple(json.loads(row.get("cast_names") or "{}").items()),
+            ),
             # How it was being played, not how the caller happens to be
             # opening it: a story you left running does not quietly
             # acquire endings because you resumed it from somewhere else.
