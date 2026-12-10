@@ -12,3 +12,4 @@ __pycache__/
 
 # Cards are generated from the worlds themselves.
 worlds/*/cards/
+walkthrough/

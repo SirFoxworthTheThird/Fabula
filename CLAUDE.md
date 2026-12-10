@@ -256,12 +256,20 @@ What it found:
 * Four dead imports, one of them `choose_beat`, which is what an abandoned path looks like
   from outside: the route that replaced it went somewhere else.
 
-Two guards now run on every test run, because they are the forms of the question cheap
-enough to ask every time: **every event kind is one something builds**, and **every verb
-the terminal understands has a way in from the browser**. Both would have caught two of
-the three. The third — is it reachable *in play* — is what `scratchpad/coverage3.py`
-shape of instrumentation is for, and is worth re-running after anything that changes the
-turn loop.
+Three guards now run on every push. Two are cheap structural questions — **every event
+kind is one something builds**, and **every verb the terminal understands has a way in
+from the browser**. The third is the one that matters: **`fabula-audit`** plays the whole
+shelf the way a player would and counts which mechanisms are reached and which produced
+anything, and `tests/test_audit.py` fails if anything goes unreached. Eight seconds. With
+the house held still the way it was before that fix, it reports five mechanisms never
+reached — it would have caught the original failure on the day it was introduced.
+
+That audit was first written as a scratch script and **lost when the container was
+replaced**, with this file still telling the next person to re-run it. The tool that found
+most of this project's real bugs was the one thing not in the repository. The same went
+for the browser checks, now `tools/walkthrough.py`: it opens the app in Chromium against a
+fake model, walks the journeys that have broken before, and exits non-zero if one fails.
+Measuring is part of the project, and its tools live in it.
 
 ## What the rest of the shelf has
 

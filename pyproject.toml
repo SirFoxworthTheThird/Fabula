@@ -13,12 +13,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "httpx>=0.27"]
+# tools/walkthrough.py: the app in a real browser. Not needed to play or to test.
+browser = ["playwright>=1.40"]
 
 [project.scripts]
 fabula = "fabula.cli:main"
 fabula-serve = "fabula.api:main"
 fabula-playtest = "fabula.playtest:main"
 fabula-measure = "fabula.measure:main"
+fabula-audit = "fabula.audit:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
