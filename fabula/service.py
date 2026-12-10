@@ -372,6 +372,7 @@ class Service:
             location_name=session.world.room_name(here),
             present=[Named(id=c.id, name=c.name) for c in session.present()],
             rooms=[Named(id=r.id, name=r.name) for r in session.world.rooms.values()],
+            can_discover=session.world.discover_rooms,
             things=[Named(id=i.id, name=i.name) for i in session.items_here()],
             story_time=events[-1].story_time if events else session.scene.start_time,
             cast=list(session.scene.cast),

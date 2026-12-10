@@ -326,6 +326,28 @@ def walk(out: Path, chromium: str | None = None) -> list[str]:
             check(lines_past(page, before, 15000), "reading it puts its text in front of you")
         page.screenshot(path=str(out / "5-read.png"), full_page=True)
 
+        print("somewhere nobody wrote down")
+        elsewhere = page.locator(".elsewhere button")
+        check(elsewhere.count() > 0, "a world whose map grows offers somewhere else")
+        if elsewhere.count():
+            elsewhere.first.click()
+            page.fill(".elsewhere input", "the old library")
+            page.keyboard.press("Enter")
+            try:
+                page.wait_for_function(
+                    "document.querySelector('header').textContent.includes('the old library')",
+                    timeout=15000,
+                )
+                walked = True
+            except Exception:
+                walked = False
+            check(walked, "and saying where walks you into it")
+            check(
+                page.locator("#rooms button", has_text="the old library").count() == 0,
+                "where you are is not offered as somewhere to go",
+            )
+        page.screenshot(path=str(out / "7-elsewhere.png"), full_page=True)
+
         browser.close()
     server.should_exit = True
     return failed

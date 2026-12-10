@@ -61,6 +61,9 @@ class SceneState(BaseModel):
     # rest of the cast is.
     present: list[Named]
     rooms: list[Named]
+    # Whether somewhere not on that list can be walked into. A school has
+    # corridors nobody wrote down; a two-room house has no library.
+    can_discover: bool = False
     # What is in this room to be read. Names only: what an item *says* is
     # private to whoever opens it, and a client that was handed the text
     # with the room state would have been handed it before anybody read
@@ -208,7 +211,9 @@ class Rewind(BaseModel):
 
 
 class Move(BaseModel):
-    room: str
+    # A room on the map by id, or — in a world that lets the map grow —
+    # the name of somewhere nobody wrote yet, as the player typed it.
+    room: str = Field(min_length=1, max_length=60)
 
 
 class Wait(BaseModel):

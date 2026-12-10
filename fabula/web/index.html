@@ -721,6 +721,19 @@
   /* So the room buttons lay out with the label rather than inside a box
      of their own. */
   .actions .go > span:last-child { display: contents; }
+  .elsewhere { display: contents; }
+  .elsewhere input[type=text] {
+    font: inherit;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--ground);
+    border: 1px solid var(--accent-dim);
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 14em;
+    max-width: 100%;
+  }
 
   .notice {
     color: var(--ink-faint);
@@ -1081,6 +1094,41 @@ function working(frame) {
   label.textContent = frame.name ? `${frame.name} is answering` : "the room is answering";
 }
 
+function somewhereElse() {
+  const holder = document.createElement("span");
+  holder.className = "elsewhere";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "somewhere else…";
+  const where = document.createElement("input");
+  where.type = "text";
+  where.maxLength = 60;
+  where.placeholder = "the library, the roof…";
+  where.setAttribute("aria-label", "Where to");
+  where.hidden = true;
+  button.onclick = () => {
+    button.hidden = true;
+    where.hidden = false;
+    where.focus();
+  };
+  const putBack = () => {
+    where.value = "";
+    where.hidden = true;
+    button.hidden = false;
+  };
+  where.onkeydown = event => {
+    if (event.key === "Escape") return putBack();
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const wanted = where.value.trim();
+    if (!wanted) return putBack();
+    act("move", {room: wanted});
+  };
+  where.onblur = () => { if (!where.value.trim()) putBack(); };
+  holder.append(button, where);
+  return holder;
+}
+
 // What the player just typed, on screen before the engine has run the
 // turn. A turn is several model calls; without this the line they typed
 // disappears for as long as that takes, which reads as the app having
@@ -1292,6 +1340,9 @@ async function refresh() {
     button.onclick = () => act("move", {room: room.id});
     rooms.appendChild(button);
   }
+  // A world whose map grows: somewhere nobody wrote down is a place you
+  // can still walk into, by saying where. The terminal always could.
+  if (state.can_discover) rooms.appendChild(somewhereElse());
 
   // What is in here to be opened. Names only: what it says is private to
   // whoever reads it, and the state that draws this button never carries

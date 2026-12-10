@@ -288,9 +288,10 @@ What it found:
   costs an arbitration round per move, which was measured and rejected earlier the same
   day. Left alone, deliberately, and written down here so the next person does not
   rediscover it as a bug.
-* **Room discovery is terminal-only.** `discover_rooms: true` ships in `ardenhall`, and the
-  browser draws buttons for rooms the author wrote — so a player there can never walk
-  somewhere that is not on the map. The same shape as `/read`, still open.
+* ~~**Room discovery is terminal-only.**~~ Closed: a world with `discover_rooms` tells the
+  browser so (`can_discover`), and the "Go to" row offers *somewhere else…*, which takes a
+  name. The route lets an unwritten name through only in those worlds; a two-room house
+  still has no library.
 * Four dead imports, one of them `choose_beat`, which is what an abandoned path looks like
   from outside: the route that replaced it went somewhere else.
 
