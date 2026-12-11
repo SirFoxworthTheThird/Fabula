@@ -311,6 +311,11 @@
   }
   .more:hover { color: var(--ink-dim); }
   a.share { display: inline-block; text-decoration: none; margin-left: 18px; }
+  /* A button that reads as part of the sentence it sits in. */
+  button.link {
+    background: none; border: 0; padding: 0; font: inherit;
+    color: var(--accent); text-decoration: underline; cursor: pointer;
+  }
   .cards + a.share { margin-left: 0; }
 
   /* A saved story: the card is the thing you press, delete is a quiet
@@ -973,6 +978,7 @@ const send = (url, body) =>
 const api = {
   catalogue: () => ask("/catalogue"),
   settings: () => ask("/settings"),
+  openKeyFile: () => send("/settings/key-file", {}),
   local: () => ask("/settings/local"),
   saveSettings: chosen =>
     ask("/settings", {
@@ -1951,9 +1957,38 @@ async function showSettings() {
     where.textContent = current.env_file;
     keys.appendChild(where);
     keys.append(document.createTextNode(
-      " as OPENAI_API_KEY=… (or export it) and restart. It is never asked for here and never stored by the app."
+      " as OPENAI_API_KEY=… (or export it) and restart. It is never asked for here and never stored by the app. "
     ));
+    keys.appendChild(keyFileButton());
   }
+}
+
+// Somebody who never opens a terminal cannot easily make a hidden file in
+// a hidden folder. This makes it — every line a comment, nothing set — and
+// opens it in their own text editor, where the key is typed. The app does
+// not see it until the next start, and never through this page.
+function keyFileButton() {
+  const holder = document.createElement("span");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "link";
+  button.textContent = "Open the key file";
+  const said = document.createElement("span");
+  said.className = "hint";
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const made = await api.openKeyFile();
+      said.textContent = made.opened
+        ? ` Opened ${made.path} in your text editor. Put your key in, save it, then close Fabula and open it again.`
+        : ` It is at ${made.path}. Open it in any text editor, put your key in, save it, then close Fabula and open it again.`;
+    } catch (failure) {
+      said.textContent = " " + failure.message;
+    }
+    button.disabled = false;
+  };
+  holder.append(button, said);
+  return holder;
 }
 
 // Everything the panel holds, plus who you usually are. That last part
@@ -1987,7 +2022,8 @@ async function showFirstRun(current) {
   const other = el("first-run-other");
   other.textContent =
     `Or set a provider key — OPENAI_API_KEY=… in ${current.env_file}, or exported — and restart, ` +
-    "or name any model in the Model panel below.";
+    "or name any model in the Model panel below. ";
+  other.appendChild(keyFileButton());
 
   const state = el("local-state");
   const choices = el("local-choices");

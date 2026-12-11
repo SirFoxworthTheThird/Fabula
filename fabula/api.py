@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from fabula.door import Door
-from fabula.env import load_env
+from fabula.env import load_env_files
 from fabula.library import DEFAULT_ROOT, Library
 from fabula.llm import LiteLLMClient, LLMClient, Routed, missing_credentials
 from fabula.openai_shim import add_openai_shim
@@ -143,6 +143,7 @@ def serve(
     open_browser: bool = False,
     fast_model: str | None = None,
     fast_api_base: str | None = None,
+    announce: bool = True,
 ) -> None:
     try:
         import uvicorn
@@ -179,7 +180,8 @@ def serve(
         import webbrowser
 
         threading.Timer(0.7, lambda: webbrowser.open(where)).start()
-    print(f"Fabula is at {where}   (ctrl-c to stop)")
+    if announce:
+        print(f"Fabula is at {where}   (ctrl-c to stop)")
     uvicorn.run(
         create_app(
             worlds_root,
@@ -198,7 +200,7 @@ def main(argv: list[str] | None = None) -> None:
     # Read a local .env first, so a key in the file is available to
     # everything below. Only in an entry point: importing a library
     # should never mutate the process environment.
-    load_env()
+    load_env_files()
     import argparse
 
     parser = argparse.ArgumentParser(prog="fabula-serve", description="Run the Fabula service.")

@@ -19,6 +19,8 @@ browser = ["playwright>=1.40"]
 [project.scripts]
 fabula = "fabula.cli:main"
 fabula-serve = "fabula.api:main"
+# What a double-click runs: the service, the browser, and a window to stop it.
+fabula-app = "fabula.app:main"
 fabula-playtest = "fabula.playtest:main"
 fabula-measure = "fabula.measure:main"
 fabula-audit = "fabula.audit:main"

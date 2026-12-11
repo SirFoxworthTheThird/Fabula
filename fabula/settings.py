@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from fabula.concurrency import DEFAULT_WORKERS
-from fabula.env import DEFAULT_ENV_FILE
+from fabula.env import key_file
 from fabula.library import DEFAULT_ROOT
 from fabula.llm import (
     _KEY_ENV_VARS,
@@ -192,6 +192,6 @@ def describe(settings: Settings) -> dict:
         "filing_with": settings.fast_model if settings.model else "",
         "unreachable": settings.unreachable(),
         "keys_present": keys_present(),
-        "env_file": str(Path(DEFAULT_ENV_FILE).resolve()),
+        "env_file": str(key_file()),
         "placeholder": not settings.model and not keys_present(),
     }

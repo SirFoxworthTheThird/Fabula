@@ -1,0 +1,72 @@
+# The app somebody double-clicks: frozen on each system it is for, and run
+# the way a person would run it. PyInstaller does not cross-compile, so each
+# one is built on its own runner. Publishing is release.yml, which calls this.
+#
+# A build that freezes cleanly can still fail at the first line anybody
+# says — litellm imports modules by name at the first model call — so the
+# smoke test makes a model call against a stand-in on the runner, with no
+# key and no network.
+name: app
+
+on:
+  pull_request:
+  # Pushes that change how it is packaged, on any branch, so packaging
+  # can be checked before there is a pull request for it.
+  push:
+    branches: ["**"]
+    paths:
+      - "packaging/**"
+      - "tools/build_app.py"
+      - "tools/smoke_app.py"
+      - "fabula/app.py"
+      - "pyproject.toml"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+  # And from release.yml, which builds with exactly this before publishing.
+  workflow_call:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: fabula-linux-x86_64.tar.gz
+            binary: dist/fabula
+          - os: windows-latest
+            artifact: fabula-windows-x86_64.exe
+            binary: dist/fabula.exe
+          - os: macos-latest
+            artifact: fabula-macos-arm64.zip
+            binary: dist/fabula
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # A clean install, not editable: what gets frozen is what a user
+      # would have, not whatever this runner happens to have lying about.
+      - run: pip install . pyinstaller
+      - run: python tools/build_app.py
+      - run: python tools/smoke_app.py ${{ matrix.binary }}
+      # A file downloaded through a browser loses its executable bit, and
+      # putting it back is a terminal command — the one thing this build
+      # exists so nobody has to type. An archive keeps it: Finder's unzip
+      # and every Linux archive manager restore it. Windows has no such bit.
+      - name: Package it for the system it is for
+        shell: bash
+        run: |
+          mkdir -p out
+          case "${{ runner.os }}" in
+            Windows) cp "${{ matrix.binary }}" "out/${{ matrix.artifact }}" ;;
+            macOS)   chmod +x dist/fabula && (cd dist && zip -X "../out/${{ matrix.artifact }}" fabula) ;;
+            Linux)   chmod +x dist/fabula && tar -czf "out/${{ matrix.artifact }}" -C dist fabula ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: out/${{ matrix.artifact }}
+          if-no-files-found: error

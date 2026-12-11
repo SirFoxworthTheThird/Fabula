@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from fabula import local
+from fabula.env import ensure_key_file, key_file
 from fabula.service import Service, service
 from fabula.settings import Settings, describe
 from fabula.wire import NewSettings
@@ -50,6 +51,47 @@ def local_models(request: Request) -> dict:
         "servers": [found_one.server for found_one in found],
         "choices": [choice for found_one in found for choice in found_one.choices()],
     }
+
+
+@router.post("/settings/key-file")
+def open_key_file(request: Request) -> dict:
+    """Make the key file if there is none, and open it in this machine's
+    own text editor.
+
+    For somebody who never opens a terminal: the file is hidden in a
+    hidden folder, which Finder and Explorer both make awkward to create
+    by hand. What is made is the template, every line a comment, and the
+    key is then typed into *their* editor — so the app still never sees a
+    credential through its own interface, and has nowhere to store one.
+    Nothing about the file's contents comes back from here.
+
+    Only for a request from this machine. A phone on the same network can
+    play, if somebody chose to let it; it cannot make a window open on the
+    computer.
+    """
+    client = request.client.host if request.client else ""
+    if client not in local.LOOPBACK:
+        raise HTTPException(status_code=403, detail="only from this computer")
+    path = ensure_key_file(key_file())
+    return {"path": str(path), "opened": _open_in_editor(path)}
+
+
+def _open_in_editor(path: Path) -> bool:
+    """Open a text file the way this operating system opens text files.
+    Never fatal: a machine with no desktop still gets told where it is."""
+    import subprocess
+    import sys
+
+    try:
+        if sys.platform == "win32":
+            subprocess.Popen(["notepad.exe", str(path)])
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", "-t", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path)])
+        return True
+    except OSError:
+        return False
 
 
 @router.put("/settings")

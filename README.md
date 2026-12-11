@@ -15,7 +15,37 @@ The application, your stories and your worlds stay on your machine. You choose w
 model answers: a hosted one, an aggregator, or one you run yourself. There is no account
 and no service in the middle.
 
-## Install and play
+## Download and play
+
+From [Releases](https://github.com/SirFoxworthTheThird/Fabula/releases), take the file
+for your computer and open it. Nothing else to install.
+
+| | |
+|---|---|
+| **Windows** | `fabula-windows-x86_64.exe`. Double-click it. |
+| **macOS** (Apple silicon) | `fabula-macos-arm64.zip`. Double-click to unzip, then double-click `fabula`. |
+| **Linux** | `fabula-linux-x86_64.tar.gz`. Extract it and run `fabula`. |
+
+A window opens and says Fabula is running, and your browser opens on the shelf. Keep that
+window open while you play: closing it stops Fabula, and your stories are saved as you
+go. Opening it again while it is already running just brings the page back.
+
+**The first time, your system will warn you.** These builds are not signed, which costs a
+yearly certificate from Apple and from a Windows signing authority, so the system cannot
+tell who made them:
+
+* **Windows** says *Windows protected your PC*. Choose **More info**, then **Run anyway**.
+* **macOS** says it *cannot verify the developer*. Open **System Settings → Privacy &
+  Security**, scroll down to the message about `fabula`, and choose **Open Anyway**.
+
+**A model.** If one is already running on your computer (Ollama, LM Studio, a llama.cpp
+server), the shelf finds it and offers it as one click. No key needed. For a hosted model,
+the shelf has an **Open the key file** button: it opens a file in your text editor with
+instructions in it. Put your key on its own line, save, then close Fabula and open it
+again. The file is `~/.fabula/.env` (`%USERPROFILE%\.fabula\.env` on Windows), and the
+app never asks for your key, never shows it and never writes it anywhere.
+
+## Install with a terminal
 
 ```bash
 uv tool install git+https://github.com/SirFoxworthTheThird/Fabula
@@ -28,7 +58,8 @@ worlds underneath. `fabula --terminal` plays the same stories in words.
 
 The first time, the shelf asks who answers. If a model is already running on this machine
 (Ollama, LM Studio, a llama.cpp server), it is offered as a single click, and it needs no
-key. For a hosted model, set the key for whichever provider you use and restart:
+key. For a hosted model, set the key for whichever provider you use and restart, or put it in
+`~/.fabula/.env`, which is read wherever you start Fabula from:
 
 ```bash
 export OPENAI_API_KEY=...   # or ANTHROPIC_API_KEY, GEMINI_API_KEY, …

@@ -18,7 +18,7 @@ from fabula.library import DEFAULT_ROOT, Library
 from fabula.player import Player
 from fabula.settings import DEFAULT_SETTINGS, Settings, remember_player
 from fabula.shelf import stocked
-from fabula.env import load_env
+from fabula.env import load_env_files
 from fabula.llm import (
     LiteLLMClient,
     ModelUnavailable,
@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> None:
     # Read a local .env first, so a key in the file is available to
     # everything below. Only in an entry point: importing a library
     # should never mutate the process environment.
-    load_env()
+    load_env_files()
     parser = argparse.ArgumentParser(prog="fabula", description="Play a story.")
     parser.add_argument("world", nargs="?", help="A directory under --worlds, or a path to one")
     parser.add_argument("scene", nargs="?", help="Scene name (file stem under scenes/)")

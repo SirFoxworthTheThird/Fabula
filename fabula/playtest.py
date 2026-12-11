@@ -20,7 +20,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from fabula.commands import run_command
-from fabula.env import load_env
+from fabula.env import load_env_files
 from fabula.llm import (
     LiteLLMClient,
     LLMClient,
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> None:
     # Read a local .env first, so a key in the file is available to
     # everything below. Only in an entry point: importing a library
     # should never mutate the process environment.
-    load_env()
+    load_env_files()
     parser = argparse.ArgumentParser(
         prog="fabula-playtest",
         description="Run a scripted scene and print it for reading.",

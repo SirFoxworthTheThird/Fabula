@@ -13,3 +13,7 @@ __pycache__/
 # Cards are generated from the worlds themselves.
 worlds/*/cards/
 walkthrough/
+
+# Build output: setuptools, and the frozen app (tools/build_app.py).
+build/
+dist/
