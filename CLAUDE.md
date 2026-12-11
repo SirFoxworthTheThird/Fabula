@@ -182,8 +182,37 @@ What being a local *application* does demand, and what is missing:
   first run. The rule that generalises: **a default that is a relative path is a bet that
   the user is standing in your source tree.** Grep for the others before adding one.
 
-  What is still missing is a single file somebody can double-click — a frozen binary,
-  which means a release pipeline and freezing litellm, and neither is free.
+* ~~**A single file somebody can double-click.**~~ Done: `fabula-app` (`fabula/app.py`)
+  is the launcher, frozen with PyInstaller by `tools/build_app.py` and built on Windows,
+  macOS and Linux by `.github/workflows/app.yml`; a `v*` tag publishes the three files as
+  a release. Measured: 115–140 MB a file, up in 2–8 seconds. It opens the browser, says
+  in its window that closing the window stops it, and a second double-click finds the
+  first copy (by asking the port, not trusting a note on disk: uvicorn re-raises the stop
+  signal, so `atexit` never tidies up) and opens that instead of failing on the port.
+
+  Four things it cost, each of which looked like it worked until it did not:
+
+  - **An editable install is invisible to PyInstaller.** The first binary had no
+    `fabula` in it. `--paths` the source root.
+  - **litellm imports most of itself by name at run time.** Collect its submodules,
+    and do *not* exclude `litellm.proxy` to save space: a completion imports
+    `litellm.proxy.guardrails`, so the binary starts, shows the shelf, and fails on the
+    first line anybody says. Which is why `tools/smoke_app.py` makes a real turn against
+    a stand-in model rather than checking that the page loads — a smoke test that
+    stops at the page passes every one of those broken builds.
+  - **The key had nowhere to go.** A double-clicked app has no shell to export a
+    variable from, and `.env` was read relative to the working directory, which for a
+    double-click is wherever the OS felt like. The relative-default rule again. The key
+    file now has a fixed home (`~/.fabula/.env`), the panel offers to create it — every
+    line commented out — and open it in the person's own editor. The app still never
+    sees, stores or returns a key; it makes an empty file and hands it over.
+  - **A download loses the executable bit**, so macOS and Linux ship archived (`.zip`,
+    `.tar.gz`) and only Windows ships bare.
+
+  Still unpaid: the builds are unsigned, so Windows SmartScreen and macOS Gatekeeper
+  warn on first open (the README says how to get past each), and macOS is Apple silicon
+  only. Both are certificates and runners, which is to say money, and that is the
+  owner's call.
 * ~~**A library of your stories.**~~ Done: one SQLite file per story in
   `~/.fabula/stories`, listed, resumed and deleted from the CLI, the API and the web
   start screen. Sessions still live in memory, but a story no longer depends on one.

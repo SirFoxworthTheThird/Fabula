@@ -4,6 +4,15 @@ Everything the app does, in the order a player meets it. The short version is th
 
 ## Quickstart
 
+Without a terminal: download the file for your system from the
+[releases page](https://github.com/SirFoxworthTheThird/Fabula/releases) and open it, as the
+README's *Download and play* section describes. It opens Fabula in your browser and keeps a
+small window open while it runs; closing that window stops it, and your stories are saved as
+you go. A hosted model's key goes in `~/.fabula/.env`, which the **Open the key file** button
+on the shelf creates for you and opens in your own editor.
+
+With a terminal:
+
 ```bash
 uv tool install git+https://github.com/SirFoxworthTheThird/Fabula
 fabula
